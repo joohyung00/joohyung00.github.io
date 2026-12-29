@@ -44,7 +44,7 @@ about:
     at <b>enterprise scale</b>: verifiable answers over knowledge graphs and multimodal corpora.
 research:
   - {topic: Multimodal multihop retrieval, text: "Finding evidence scattered across the text, tables, and images of many documents, at the right granularity.", papers: "LILaC · HELIOS"}
-  - {topic: Agentic document RAG, text: "Agents that traverse document structure, detect a failed path, and backtrack using that failure as feedback.", papers: "FiF · ongoing"}
+  - {topic: Agentic document RAG, text: "Agents that traverse document structure, detect a failed path, and backtrack using that failure as feedback.", papers: "RAISE · FiF"}
   - {topic: "Structured &amp; enterprise data", text: "Schema discovery, knowledge graphs, and verifiable answers over heterogeneous enterprise data.", papers: "ReCG · CRAG"}
 languages: Korean (native) · English (fluent) · Japanese (fluent)
 news_visible: 6               # how many news rows are shown before "show all"

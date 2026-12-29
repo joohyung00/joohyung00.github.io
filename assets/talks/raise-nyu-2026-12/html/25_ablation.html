@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>raise — Ablation of the Ledger and the Orchestrator</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0f1525; --panel:#161f35; --panel2:#1b2640;
+    --ink:#eef3fb; --muted:#9aa7c5; --dim:#5a6a8a;
+    --accent:#7cc4ff; --amber:#ffc06b; --ok:#7ee787; --warn:#ff7b72;
+    --purple:#c084fc; --pink:#ff8fd8; --edge:#2a3a58; --code-bg:#050810;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(ellipse at top,var(--bg2) 0%,var(--bg) 60%) fixed,var(--bg);
+    display:grid; place-items:center; min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,sans-serif;
+    color:var(--ink);
+  }
+  .slide{
+    width:min(100vw,177.78vh); aspect-ratio:16/9;
+    container-type:size; position:relative; overflow:hidden;
+    background:linear-gradient(160deg,#0c1222 0%,#0a0e1a 100%);
+    border:1px solid var(--edge);
+    display:flex; flex-direction:column; padding:5.6cqw 6cqw 5cqw;
+  }
+  /* ---- header ---- */
+  h1{ margin:0; font-weight:800; letter-spacing:-.05cqw; font-size:3.6cqw; line-height:1.08; padding-bottom:1.4cqw; border-bottom:1px solid var(--edge); }
+  /* .grad stays available for the cover only; slide titles are plain formal text. */
+  h1 .grad{ background:linear-gradient(135deg,var(--accent),var(--purple),var(--pink)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  /* ---- body ---- */
+  .body{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:1.4cqw; }
+  /* .lead: legacy only (pre-260916 decks). New slides carry no lead/subtitle line. */
+  .lead{ color:var(--muted); font-size:2.0cqw; margin:0; line-height:1.45; }
+  p,li{ font-size:2.0cqw; line-height:1.45; margin:.4cqw 0; }
+  /* ---- bullets: the default body form — keyword phrases, not sentences ---- */
+  ul{ margin:0; padding-left:2.4cqw; list-style:none; }
+  ul li{ position:relative; margin:.7cqw 0; }
+  ul li::before{ content:"–"; position:absolute; left:-2.2cqw; color:var(--purple); font-weight:700; }
+  ul ul{ margin:.3cqw 0; }
+  ul ul li{ font-size:1.7cqw; color:var(--muted); }
+  ul ul li::before{ content:"·"; color:var(--dim); }
+  .small{ font-size:1.55cqw; color:var(--muted); }
+  b,strong{ color:#fff; }
+  .accent{color:var(--accent);} .ok{color:var(--ok);} .warn{color:var(--warn);}
+  .amber{color:var(--amber);} .purple{color:var(--purple);} .pink{color:var(--pink);} .dim{color:var(--dim);}
+  .math{ font-family:"Cambria Math",Georgia,"Times New Roman",serif; }
+  .slot{ font-family:"Cambria Math",Georgia,serif; color:var(--pink); }
+  code{ font-family:ui-monospace,"JetBrains Mono",monospace; background:var(--panel); color:var(--amber); padding:.1cqw .6cqw; border-radius:.5cqw; border:1px solid var(--edge); font-size:.85em; }
+  /* ---- common components (use as needed; delete unused is fine) ---- */
+  .card{ background:var(--panel); border:1px solid var(--edge); border-radius:1.1cqw; padding:1.4cqw 1.7cqw; }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:1.6cqw; }
+  .three{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.4cqw; }
+  table{ width:100%; border-collapse:collapse; font-size:1.65cqw; }
+  th,td{ border:1px solid var(--edge); padding:.7cqw 1cqw; text-align:left; vertical-align:middle; }
+  th{ background:var(--bg2); color:var(--accent); font-weight:700; }
+  .num{ text-align:right; font-family:ui-monospace,monospace; }
+  .chip{ display:inline-block; padding:.35cqw 1.1cqw; border-radius:5cqw; font-size:1.4cqw; font-weight:700; border:1px solid var(--accent); color:var(--accent); background:rgba(124,196,255,.12); }
+  .chip.ok{ border-color:var(--ok); color:var(--ok); background:rgba(126,231,135,.12); }
+  .chip.warn{ border-color:var(--warn); color:var(--warn); background:rgba(255,123,114,.12); }
+  .note{ background:rgba(124,196,255,.07); border-left:.4cqw solid var(--accent); padding:1cqw 1.5cqw; border-radius:0 .8cqw .8cqw 0; font-size:1.7cqw; }
+  .callout{ background:linear-gradient(135deg,rgba(192,132,252,.10),rgba(124,196,255,.06)); border:1px solid var(--purple); border-radius:1.1cqw; padding:1.3cqw 1.7cqw; font-size:1.9cqw; }
+  svg{ width:100%; height:auto; display:block; }
+  /* ---- footer: page number only ---- */
+  .foot{ position:absolute; right:6cqw; bottom:2.6cqw; font-size:1.3cqw; color:var(--dim); font-family:ui-monospace,monospace; }
+</style><style>
+  .mapstrip{ margin:-.5cqw 0 .5cqw; }
+  .mapstrip svg{ width:100%; display:block; }
+  .body > svg{ width:100% !important; max-height:100%; }   /* 10/29: no bullets, so the figure takes the whole body width; .body centres it vertically */
+  .st{ opacity:.1; transition:opacity .3s; }
+  .st.shown{ opacity:1; }
+  .slide.anim{ cursor:pointer; }
+  .ctrl{ position:absolute; left:6cqw; bottom:2.2cqw; display:flex; gap:.8cqw; align-items:center; font-family:ui-monospace,monospace; font-size:1.25cqw; color:var(--dim); }
+  .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
+</style></head>
+<body>
+<div class="slide">
+  <h1>Ablation of the Ledger and the Orchestrator</h1>
+  <div class="body">
+        <style>
+  .abt{ width:100%; border-collapse:collapse; font-size:1.42cqw; font-variant-numeric:tabular-nums; }
+  .abt th,.abt td{ border:none; border-bottom:1px solid var(--edge); padding:.62cqw .62cqw; text-align:right; white-space:nowrap; }
+  .abt th{ background:none; color:var(--muted); font-weight:700; font-size:1.25cqw; }
+  .abt th.g{ color:var(--ink); text-align:center; border-bottom:1px solid var(--dim); }
+  .abt td.l,.abt th.l{ text-align:left; } .abt td.c,.abt th.c{ text-align:center; }
+  .abt td.n{ color:var(--ink); font-weight:700; }
+  .abt td.d{ color:#ff7b72; font-weight:800; }
+  .abt td.big{ font-size:1.9cqw; }
+  .abt td.t{ color:var(--amber); }
+  .abt tr.full td{ background:rgba(126,231,135,.13); color:var(--ink); }
+  .abt tr.sep td{ border-bottom:2px solid var(--dim); padding:0; }
+  .abt b{ color:#fff; }
+  .abt-basis{ margin-top:1.4cqw; font-size:1.15cqw; color:var(--dim); }
+</style><table class="abt"><thead><tr><th class="l"></th><th class="g" colspan="2">Ledger</th><th></th><th class="g" colspan="3">Accuracy (%)</th><th class="g" colspan="7">Efficiency / query</th></tr><tr><th class="l">Configuration</th><th class="c">search</th><th class="c">map</th><th class="c">Agent</th><th>EM</th><th>F1</th><th>ΔEM</th><th>steps</th><th>calls</th><th>reads</th><th>input tok</th><th>output tok</th><th>time (s)</th><th>Δtime</th></tr></thead><tbody><tr class="full"><td class="l n">RAISE (full)</td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c">–</td><td><b>43.1</b></td><td><b>56.2</b></td><td class="d">–</td><td>6.57</td><td><b>11.00</b></td><td>7.69</td><td><b>72,186</b></td><td><b>1,693</b></td><td><b>23.50</b></td><td class="t">–</td></tr><tr><td class="l n">w/o loss search</td><td class="c"><span style="color:#ff7b72">✗</span></td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c">–</td><td>41.4</td><td>54.1</td><td class="d">−1.7</td><td>7.07</td><td>12.29</td><td>8.36</td><td>84,215</td><td>1,834</td><td>26.32</td><td class="t">+12.0%</td></tr><tr><td class="l n">w/o map observations</td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c"><span style="color:#ff7b72">✗</span></td><td class="c">–</td><td>41.3</td><td>54.2</td><td class="d">−1.8</td><td>6.71</td><td>11.83</td><td>8.00</td><td>75,759</td><td>1,803</td><td>24.91</td><td class="t">+6.0%</td></tr><tr><td class="l n">w/o ledger</td><td class="c"><span style="color:#ff7b72">✗</span></td><td class="c"><span style="color:#ff7b72">✗</span></td><td class="c">–</td><td>39.1</td><td>50.9</td><td class="d big">−4.0</td><td>7.31</td><td>12.68</td><td>8.69</td><td>77,593</td><td>1,872</td><td>25.72</td><td class="t">+9.5%</td></tr><tr class="sep"><td colspan="14"></td></tr><tr><td class="l n">w/o ancestor closure</td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c">closure off</td><td>40.9</td><td>53.6</td><td class="d">−2.2</td><td>7.42</td><td>12.37</td><td>8.19</td><td>75,797</td><td>1,891</td><td>25.63</td><td class="t">+9.1%</td></tr><tr><td class="l n">map replaced by a log</td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c">map → log</td><td>40.3</td><td>53.4</td><td class="d">−2.8</td><td>7.52</td><td>13.53</td><td>9.63</td><td>78,845</td><td>2,221</td><td>28.71</td><td class="t">+22.2%</td></tr><tr><td class="l n">w/o obligation gate</td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c"><span style="color:#7ee787">✓</span></td><td class="c">gate off</td><td>41.3</td><td>55.0</td><td class="d">−1.8</td><td><b>6.35</b></td><td>11.30</td><td><b>7.56</b></td><td>72,945</td><td>1,741</td><td>24.03</td><td class="t">+2.3%</td></tr></tbody></table><div class="abt-basis">Δ against the full system · best in each column in bold</div>
+  </div>
+  <div class="foot">25 / 26</div>
+</div>
+</body></html>

@@ -65,7 +65,8 @@ section.sec.tight{padding:28px 0;border-bottom:0} section.sec.tight+section.sec.
 
 /* ---------- publications */
 .pub{display:grid;grid-template-columns:72px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
-.pub>img{width:72px;height:72px;border-radius:9px;object-fit:cover;border:1px solid var(--line);background:var(--surface)}
+.pub>.pt{width:72px;height:72px;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:var(--surface);align-self:start}
+.pt img{display:block;width:100%;height:100%} .pt .dk,html[data-mode="dark"] .pt .lt{display:none} html[data-mode="dark"] .pt .dk{display:block}
 .pub h3{margin:5px 0 4px;font-size:16px;line-height:1.35;font-weight:650}
 .pub .au{font-size:13.5px;color:var(--muted)} .pub .au b{color:var(--ink);font-weight:650}
 .pub .links{margin-top:4px}
@@ -126,7 +127,7 @@ footer{color:var(--muted);font-size:13px;padding:28px 0 40px;display:flex;justif
 }
 @media(max-width:720px){.row.logo{grid-template-columns:40px 1fr} .row.logo .p{grid-column:1/-1;padding-top:0} 
   .two{grid-template-columns:1fr;gap:18px} .research div{grid-template-columns:1fr;gap:4px} .research .pp{text-align:left}
-  .row{grid-template-columns:1fr;gap:2px} .news li{grid-template-columns:1fr;gap:2px} .pub{grid-template-columns:56px 1fr;gap:12px} .pub>img{width:56px;height:56px}
+  .row{grid-template-columns:1fr;gap:2px} .news li{grid-template-columns:1fr;gap:2px} .pub{grid-template-columns:56px 1fr;gap:12px} .pub>.pt{width:56px;height:56px}
   .postlist .post{grid-template-columns:1fr;gap:2px}
 }
 /* ---------- talks (talks/ and talks/<key>/) */

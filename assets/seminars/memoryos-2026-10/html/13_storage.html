@@ -77,36 +77,20 @@
   .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
 </style></head>
 <body>
-<!-- notes:
-세 저장소에 러닝 예시가 실제로 어떻게 들어가는지.
-STM: page 하나 = 질문 Q + 답 R + 시각 T. 같은 흐름의 page 들은 chain 으로 묶이고, LLM 이 chain 요약(meta)을 씀 (분홍 L = LLM 호출).
-MTM: 토픽 폴더(segment) = 같은 토픽의 page 들 + LLM 요약 + 키워드 집합 + heat. 예시 폴더 "wetland park outing" 에 p1~p3. 다른 폴더들은 흐리게.
-LPM: 사용자 페르소나(프로필은 고정, User KB 와 90차원 성향 태그는 대화에서 배워 늘어남) + 에이전트 페르소나(역할은 고정, 이 사용자에게 해 준 일은 늘어남). KB 와 Agent Traits 는 길이 100 FIFO 큐.
-static / dynamic 칩: 무엇이 고정이고 무엇이 자라는지.
--->
 <div class="slide">
   <h1>Three Storage Tiers and Their Contents</h1>
   <div class="body">
-    <!-- optional: one image/diagram (inline <svg>) -->
-    <!-- then bullets (keyword phrases):
-    <ul>
-      <li><b>keyword</b> · short phrase</li>
-      <li>another phrase</li>
-    </ul> -->
-<div class="mapstrip"><svg viewBox="0 0 1200 44"><defs><marker id="mp_on" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#ffc06b"/></marker><marker id="mp_off" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#3f4d6b"/></marker></defs><line x1="836" y1="6" x2="836" y2="38" stroke="#2a3a58"/><rect x="0" y="3" width="190" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="95.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">STM · recent turns</text><text x="95.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">queue of pages · FIFO</text><line x1="194" y1="22" x2="302" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><text x="250.0" y="12" font-size="10.5" fill="#3f4d6b" text-anchor="middle">oldest page spills · match score</text><rect x="310" y="3" width="190" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="405.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">MTM · topic folders</text><text x="405.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">pages by topic · heat · evict</text><line x1="504" y1="22" x2="612" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><text x="560.0" y="12" font-size="10.5" fill="#3f4d6b" text-anchor="middle">heat > τ · promote</text><rect x="620" y="3" width="190" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="715.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">LPM · persona</text><text x="715.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">user · agent</text><rect x="860" y="3" width="160" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="940.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">retrieve</text><text x="940.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">all three tiers → prompt</text><line x1="1024" y1="22" x2="1042" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="1050" y="3" width="150" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="1125.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">generate</text><text x="1125.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">LLM → answer → new page</text></svg></div>
+        <div class="mapstrip"><svg viewBox="0 0 1200 44"><defs><marker id="mp_on" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#ffc06b"/></marker><marker id="mp_off" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#3f4d6b"/></marker></defs><line x1="836" y1="6" x2="836" y2="38" stroke="#2a3a58"/><rect x="0" y="3" width="190" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="95.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">STM · recent turns</text><text x="95.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">queue of pages · FIFO</text><line x1="194" y1="22" x2="302" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><text x="250.0" y="12" font-size="10.5" fill="#3f4d6b" text-anchor="middle">oldest page spills · match score</text><rect x="310" y="3" width="190" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="405.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">MTM · topic folders</text><text x="405.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">pages by topic · heat · evict</text><line x1="504" y1="22" x2="612" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><text x="560.0" y="12" font-size="10.5" fill="#3f4d6b" text-anchor="middle">heat > τ · promote</text><rect x="620" y="3" width="190" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="715.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">LPM · persona</text><text x="715.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">user · agent</text><rect x="860" y="3" width="160" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="940.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">retrieve</text><text x="940.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">all three tiers → prompt</text><line x1="1024" y1="22" x2="1042" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="1050" y="3" width="150" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="1125.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">generate</text><text x="1125.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">LLM → answer → new page</text></svg></div>
 <svg viewBox="0 0 1200 430">
   <defs><marker id="aw" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa7c5"/></marker></defs>
 
-  <!-- ===== STM ===== -->
-  <rect x="0" y="0" width="370" height="430" rx="12" fill="#10233a" stroke="#7cc4ff" stroke-width="2"/>
+    <rect x="0" y="0" width="370" height="430" rx="12" fill="#10233a" stroke="#7cc4ff" stroke-width="2"/>
   <text x="185" y="26" fill="#7cc4ff" font-size="15" font-weight="800" text-anchor="middle">STM · recent turns</text><text x="185" y="12" fill="#ffc06b" font-size="10.5" text-anchor="middle">snapshot · week 1, right after p3</text>
   <text x="185" y="44" fill="#5a6a8a" font-size="11.5" text-anchor="middle">page = {Q, R, T} · pages on one thread form a chain</text>
-  <!-- chain bracket -->
-  <line x1="24" y1="70" x2="24" y2="300" stroke="#7cc4ff" stroke-width="2.5"/>
+    <line x1="24" y1="70" x2="24" y2="300" stroke="#7cc4ff" stroke-width="2.5"/>
   <circle cx="24" cy="98" r="5" fill="#7cc4ff"/><circle cx="24" cy="190" r="5" fill="#7cc4ff"/><circle cx="24" cy="282" r="5" fill="#7cc4ff"/>
   <text x="24" y="320" fill="#7cc4ff" font-size="11" text-anchor="middle">chain</text>
-  <!-- page cards -->
-  <g font-size="11.5">
+    <g font-size="11.5">
     <rect x="40" y="58" width="314" height="80" rx="8" fill="#161f35" stroke="#3a4a6a"/>
     <text x="52" y="76" fill="#7cc4ff" font-weight="700">p1</text><text x="80" y="76" fill="#5a6a8a">T · week 1, Mon 19:02</text>
     <text x="52" y="96" fill="#eef3fb"><tspan fill="#ffc06b" font-weight="700">Q</tspan> went to the wetland park, scenery beautiful</text>
@@ -120,15 +104,13 @@ static / dynamic 칩: 무엇이 고정이고 무엇이 자라는지.
     <text x="52" y="280" fill="#eef3fb"><tspan fill="#ffc06b" font-weight="700">Q</tspan> ran two laps, will keep working out to get slimmer</text>
     <text x="52" y="300" fill="#eef3fb"><tspan fill="#7ee787" font-weight="700">R</tspan> exercise is good, I'll keep you motivated</text>
   </g>
-  <!-- chain meta -->
-  <rect x="40" y="336" width="314" height="76" rx="8" fill="#0f1525" stroke="#7cc4ff" stroke-dasharray="4 3"/>
+    <rect x="40" y="336" width="314" height="76" rx="8" fill="#0f1525" stroke="#7cc4ff" stroke-dasharray="4 3"/>
   <text x="52" y="356" fill="#7cc4ff" font-size="11.5" font-weight="700">chain meta <tspan fill="#5a6a8a" font-weight="400">· running summary, written by an LLM</tspan></text>
   <text x="52" y="376" fill="#9aa7c5" font-size="11.5">"user visited a wetland park, saw squirrels,</text>
   <text x="52" y="392" fill="#9aa7c5" font-size="11.5">ran two laps, wants to get slimmer"</text>
   <circle cx="340" cy="352" r="7" fill="#ff8fd8"/><text x="340" y="356" fill="#0a0e1a" font-size="9" font-weight="800" text-anchor="middle">L</text>
 
-  <!-- ===== MTM ===== -->
-  <rect x="400" y="0" width="370" height="430" rx="12" fill="#1d1630" stroke="#c084fc" stroke-width="2"/>
+    <rect x="400" y="0" width="370" height="430" rx="12" fill="#1d1630" stroke="#c084fc" stroke-width="2"/>
   <text x="585" y="26" fill="#c084fc" font-size="15" font-weight="800" text-anchor="middle">MTM · topic folders</text><text x="585" y="12" fill="#ffc06b" font-size="10.5" text-anchor="middle">snapshot · week 4, after p1–p3 left the queue</text>
   <text x="585" y="44" fill="#5a6a8a" font-size="11.5" text-anchor="middle">folder (segment) = pages on one topic + summary + keywords</text>
   <rect x="418" y="58" width="334" height="246" rx="10" fill="#161f35" stroke="#c084fc" stroke-width="1.5"/>
@@ -156,12 +138,10 @@ static / dynamic 칩: 무엇이 고정이고 무엇이 자라는지.
   <rect x="418" y="366" width="334" height="40" rx="10" fill="#161f35" stroke="#5a4a7a" opacity=".35"/>
   <text x="432" y="390" fill="#9aa7c5" font-size="12">old laptop issue <tspan fill="#5a6a8a">· 1 page · cold</tspan></text>
 
-  <!-- ===== LPM ===== -->
-  <rect x="800" y="0" width="400" height="430" rx="12" fill="#0f2a1c" stroke="#7ee787" stroke-width="2"/>
+    <rect x="800" y="0" width="400" height="430" rx="12" fill="#0f2a1c" stroke="#7ee787" stroke-width="2"/>
   <text x="1000" y="26" fill="#7ee787" font-size="15" font-weight="800" text-anchor="middle">LPM · who the user and the agent are</text><text x="1000" y="12" fill="#ffc06b" font-size="10.5" text-anchor="middle">snapshot · week 4, after the folder was promoted</text>
   <text x="1000" y="44" fill="#5a6a8a" font-size="11.5" text-anchor="middle">fixed fields stay · learned fields grow (FIFO queues of 100)</text>
-  <!-- user persona -->
-  <rect x="816" y="58" width="368" height="222" rx="10" fill="#161f35" stroke="#3a6a4a"/>
+    <rect x="816" y="58" width="368" height="222" rx="10" fill="#161f35" stroke="#3a6a4a"/>
   <text x="830" y="80" fill="#7ee787" font-size="13" font-weight="800">User Persona</text>
   <g font-size="11.5">
     <text x="830" y="106" fill="#eef3fb" font-weight="700">Profile</text>
@@ -179,8 +159,7 @@ static / dynamic 칩: 무엇이 고정이고 무엇이 자라는지.
     <text x="842" y="250" fill="#eef3fb">· likes outdoor exercise</text>
     <text x="842" y="268" fill="#5a6a8a">needs &amp; personality · AI alignment · content interests</text>
   </g>
-  <!-- agent persona -->
-  <rect x="816" y="292" width="368" height="120" rx="10" fill="#161f35" stroke="#3a6a4a"/>
+    <rect x="816" y="292" width="368" height="120" rx="10" fill="#161f35" stroke="#3a6a4a"/>
   <text x="830" y="314" fill="#7ee787" font-size="13" font-weight="800">Agent Persona</text>
   <g font-size="11.5">
     <text x="830" y="340" fill="#eef3fb" font-weight="700">Profile</text>

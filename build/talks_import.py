@@ -16,14 +16,14 @@ Writes, under assets/talks/<key>/:
     meta.json              {"slides": N, "poster": {"w":..,"h":..}}  — read by build.py
 With --html (a Slides-Hub deck: one NN_*.html per slide, order in its index.html) the slides are served as
 the original HTML files instead of images:
-    html/NN_*.html, html/deck.html   copied verbatim (self-contained pages; deck.html = all slides on one page)
+    html/NN_*.html, html/deck.html   copied without HTML comments, i.e. without the speaker notes (deck.html = all slides on one page)
     slides/thumb/NN.webp, slides.pdf  from a Playwright print of the deck (build/html_deck_pdf.py)
     meta.json              {"slides": N, "html": ["00_cover.html", ...]}
 With --steps (pptx only) the deck is first expanded by build/pptx_steps.py into one page per click
 step; intermediate states land in slides/steps/NN-k.webp (k = 0 … K-1, before the final look), the
 final look stays slides/NN.webp, slides.pdf keeps only the final pages, and meta.json records
 {"steps": {"NN": K}} so the viewer plays the states before moving to the next slide.
---keep / --drop select original slides (1-based) and need --steps.
+--keep / --drop select original slides (1-based) and need --steps or --html (e.g. --drop 34-36 leaves an appendix out).
 
 Then add/adjust the entry in build/content/talks.yml and run `python build/build.py`.
 
@@ -49,6 +49,54 @@ def to_pdf(src, workdir):
     return out
 
 
+def copy_public(src, dst):
+    """Copy a deck page without its HTML comments: the speaker notes (<!-- notes: ... -->) live there."""
+    import re
+    text = open(src, encoding="utf-8").read()
+    with open(dst, "w", encoding="utf-8") as f:
+        f.write(re.sub(r"<!--(?!\[if).*?-->\n?", "", text, flags=re.S))
+
+
+def pick(spec):
+    """'1-18,20' -> {1, ..., 18, 20}"""
+    out = set()
+    for part in (spec or "").split(","):
+        if part.strip():
+            a, _, b = part.partition("-")
+            out.update(range(int(a), int(b or a) + 1))
+    return out
+
+
+def trim_html_deck(deck, dst, keep, drop):
+    """Copy an HTML deck to dst with only the selected slides, in index.html, on disk and in deck.html."""
+    import re
+    shutil.copytree(deck, dst, ignore=shutil.ignore_patterns("__pycache__", "*.tar.gz", "*.pdf"))
+    idx = open(os.path.join(dst, "index.html"), encoding="utf-8").read()
+    names = re.findall(r'\["([^"]+\.html)"', idx)
+    use = [(not keep or n in keep) and n not in drop for n in range(1, len(names) + 1)]
+    gone = [f for f, u in zip(names, use) if not u]
+    kept = [f for f, u in zip(names, use) if u]
+    for f in gone:
+        os.remove(os.path.join(dst, f))
+    with open(os.path.join(dst, "index.html"), "w", encoding="utf-8") as fh:   # only the order is read from it
+        fh.write("\n".join(f'["{f}"]' for f in kept))
+    dp = os.path.join(dst, "deck.html")
+    if os.path.exists(dp):
+        t = open(dp, encoding="utf-8").read()
+        at = [m.start() for m in re.finditer(r'<div class="(?:deck-)?pg" id="s\d+">', t)]
+        end = t.index('<div class="deck-nav">')
+        if len(at) != len(names):
+            sys.exit(f"deck.html has {len(at)} pages, index.html lists {len(names)}: rebuild deck.html first")
+        body = "".join(t[a:b] for a, b, u in zip(at, at[1:] + [end], use) if u)
+        tail = t[end:].replace(f"{len(names)} slides", f"{len(kept)} slides", 1)
+        with open(dp, "w", encoding="utf-8") as fh:
+            fh.write(t[:at[0]] + body + tail)
+    left = [f for f in kept for g in gone if g in open(os.path.join(dst, f), encoding="utf-8").read()]
+    if left:
+        print("warning: links to dropped slides in", sorted(set(left)))
+    return dst
+
+
 def webp(png, dst, width, q=82):
     from PIL import Image
     im = Image.open(png).convert("RGB")
@@ -65,8 +113,8 @@ def main():
     ap.add_argument("--poster")
     ap.add_argument("--html", metavar="DECKDIR", help="Slides-Hub HTML deck folder: serve the slide pages themselves (see docstring)")
     ap.add_argument("--steps", action="store_true", help="pptx: expand click animations into step images (build/pptx_steps.py)")
-    ap.add_argument("--keep", help="with --steps: keep only these original slides, e.g. 1-18")
-    ap.add_argument("--drop", help="with --steps: drop these original slides, e.g. 8,11")
+    ap.add_argument("--keep", help="with --steps or --html: keep only these original slides, e.g. 1-18")
+    ap.add_argument("--drop", help="with --steps or --html: drop these original slides, e.g. 8,11")
     ap.add_argument("--into", default="assets/talks", help="destination folder under the repo root (default assets/talks; use assets/seminars for seminars.yml entries)")
     a = ap.parse_args()
     if not (a.slides or a.poster or a.html):
@@ -78,12 +126,14 @@ def main():
         if a.html:
             import re
             deck = os.path.abspath(a.html)
+            if a.keep or a.drop:
+                deck = trim_html_deck(deck, os.path.join(tmp, "deck"), pick(a.keep), pick(a.drop))
             names = re.findall(r'\["([^"]+\.html)"', open(os.path.join(deck, "index.html"), encoding="utf-8").read())
             hd = os.path.join(dest, "html"); shutil.rmtree(hd, ignore_errors=True); os.makedirs(hd)
             for n in names:
-                shutil.copy(os.path.join(deck, n), os.path.join(hd, n))
+                copy_public(os.path.join(deck, n), os.path.join(hd, n))
             if os.path.exists(os.path.join(deck, "deck.html")):
-                shutil.copy(os.path.join(deck, "deck.html"), os.path.join(hd, "deck.html"))
+                copy_public(os.path.join(deck, "deck.html"), os.path.join(hd, "deck.html"))
             pdf = os.path.join(tmp, "deck.pdf")
             subprocess.run([sys.executable, os.path.join(HERE, "html_deck_pdf.py"), deck, pdf], check=True, stdout=subprocess.DEVNULL)
             sd = os.path.join(dest, "slides"); shutil.rmtree(sd, ignore_errors=True)

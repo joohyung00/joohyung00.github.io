@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>raise — Key Idea 2: Direction-Free Traversal on a Map</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0f1525; --panel:#161f35; --panel2:#1b2640;
+    --ink:#eef3fb; --muted:#9aa7c5; --dim:#5a6a8a;
+    --accent:#7cc4ff; --amber:#ffc06b; --ok:#7ee787; --warn:#ff7b72;
+    --purple:#c084fc; --pink:#ff8fd8; --edge:#2a3a58; --code-bg:#050810;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(ellipse at top,var(--bg2) 0%,var(--bg) 60%) fixed,var(--bg);
+    display:grid; place-items:center; min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,sans-serif;
+    color:var(--ink);
+  }
+  .slide{
+    width:min(100vw,177.78vh); aspect-ratio:16/9;
+    container-type:size; position:relative; overflow:hidden;
+    background:linear-gradient(160deg,#0c1222 0%,#0a0e1a 100%);
+    border:1px solid var(--edge);
+    display:flex; flex-direction:column; padding:5.6cqw 6cqw 5cqw;
+  }
+  /* ---- header ---- */
+  h1{ margin:0; font-weight:800; letter-spacing:-.05cqw; font-size:3.6cqw; line-height:1.08; padding-bottom:1.4cqw; border-bottom:1px solid var(--edge); }
+  /* .grad stays available for the cover only; slide titles are plain formal text. */
+  h1 .grad{ background:linear-gradient(135deg,var(--accent),var(--purple),var(--pink)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  /* ---- body ---- */
+  .body{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:1.4cqw; }
+  /* .lead: legacy only (pre-260916 decks). New slides carry no lead/subtitle line. */
+  .lead{ color:var(--muted); font-size:2.0cqw; margin:0; line-height:1.45; }
+  p,li{ font-size:2.0cqw; line-height:1.45; margin:.4cqw 0; }
+  /* ---- bullets: the default body form — keyword phrases, not sentences ---- */
+  ul{ margin:0; padding-left:2.4cqw; list-style:none; }
+  ul li{ position:relative; margin:.7cqw 0; }
+  ul li::before{ content:"–"; position:absolute; left:-2.2cqw; color:var(--purple); font-weight:700; }
+  ul ul{ margin:.3cqw 0; }
+  ul ul li{ font-size:1.7cqw; color:var(--muted); }
+  ul ul li::before{ content:"·"; color:var(--dim); }
+  .small{ font-size:1.55cqw; color:var(--muted); }
+  b,strong{ color:#fff; }
+  .accent{color:var(--accent);} .ok{color:var(--ok);} .warn{color:var(--warn);}
+  .amber{color:var(--amber);} .purple{color:var(--purple);} .pink{color:var(--pink);} .dim{color:var(--dim);}
+  .math{ font-family:"Cambria Math",Georgia,"Times New Roman",serif; }
+  .slot{ font-family:"Cambria Math",Georgia,serif; color:var(--pink); }
+  code{ font-family:ui-monospace,"JetBrains Mono",monospace; background:var(--panel); color:var(--amber); padding:.1cqw .6cqw; border-radius:.5cqw; border:1px solid var(--edge); font-size:.85em; }
+  /* ---- common components (use as needed; delete unused is fine) ---- */
+  .card{ background:var(--panel); border:1px solid var(--edge); border-radius:1.1cqw; padding:1.4cqw 1.7cqw; }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:1.6cqw; }
+  .three{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.4cqw; }
+  table{ width:100%; border-collapse:collapse; font-size:1.65cqw; }
+  th,td{ border:1px solid var(--edge); padding:.7cqw 1cqw; text-align:left; vertical-align:middle; }
+  th{ background:var(--bg2); color:var(--accent); font-weight:700; }
+  .num{ text-align:right; font-family:ui-monospace,monospace; }
+  .chip{ display:inline-block; padding:.35cqw 1.1cqw; border-radius:5cqw; font-size:1.4cqw; font-weight:700; border:1px solid var(--accent); color:var(--accent); background:rgba(124,196,255,.12); }
+  .chip.ok{ border-color:var(--ok); color:var(--ok); background:rgba(126,231,135,.12); }
+  .chip.warn{ border-color:var(--warn); color:var(--warn); background:rgba(255,123,114,.12); }
+  .note{ background:rgba(124,196,255,.07); border-left:.4cqw solid var(--accent); padding:1cqw 1.5cqw; border-radius:0 .8cqw .8cqw 0; font-size:1.7cqw; }
+  .callout{ background:linear-gradient(135deg,rgba(192,132,252,.10),rgba(124,196,255,.06)); border:1px solid var(--purple); border-radius:1.1cqw; padding:1.3cqw 1.7cqw; font-size:1.9cqw; }
+  svg{ width:100%; height:auto; display:block; }
+  /* ---- footer: page number only ---- */
+  .foot{ position:absolute; right:6cqw; bottom:2.6cqw; font-size:1.3cqw; color:var(--dim); font-family:ui-monospace,monospace; }
+</style><style>
+  .mapstrip{ margin:-.5cqw 0 .5cqw; }
+  .mapstrip svg{ width:100%; display:block; }
+  .body > svg{ width:100% !important; max-height:100%; }   /* 10/29: no bullets, so the figure takes the whole body width; .body centres it vertically */
+  .st{ opacity:.1; transition:opacity .3s; }
+  .st.shown{ opacity:1; }
+  .slide.anim{ cursor:pointer; }
+  .ctrl{ position:absolute; left:6cqw; bottom:2.2cqw; display:flex; gap:.8cqw; align-items:center; font-family:ui-monospace,monospace; font-size:1.25cqw; color:var(--dim); }
+  .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
+</style></head>
+<body>
+<div class="slide anim">
+  <h1>Key Idea 2: Direction-Free Traversal on a Map</h1>
+  <div class="body">
+        <svg viewBox="0 6 1200 356" style="width:92%;display:block;margin:0 auto;"><defs><marker id="m_7cc4ff" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7cc4ff"/></marker><marker id="m_ffc06b" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffc06b"/></marker><marker id="m_c084fc" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c084fc"/></marker><marker id="m_7ee787" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7ee787"/></marker></defs><g transform="translate(20,30) scale(1.06)"><line  x1="360" y1="38.0" x2="110" y2="78.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="360" y1="38.0" x2="360" y2="78.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="360" y1="38.0" x2="610" y2="78.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="360" y1="110.0" x2="150" y2="149.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="360" y1="110.0" x2="360" y2="149.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="360" y1="110.0" x2="570" y2="149.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="150" y1="195.0" x2="110" y2="246.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="360" y1="195.0" x2="258" y2="246.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="360" y1="195.0" x2="360" y2="246.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="360" y1="195.0" x2="462" y2="246.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><line  x1="570" y1="195.0" x2="610" y2="246.0" stroke="#2a3a58" stroke-width="1.1" opacity="0.28"/><g  opacity="0.28"><rect x="229.0" y="6.0" width="262" height="32" rx="8" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="360" y="26.5" font-size="13" font-weight="700" fill="#eef3fb" text-anchor="middle">University Factbook 2023</text></g><g  opacity="0.28"><rect x="44.0" y="78.0" width="132" height="32" rx="8" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="110" y="98.5" font-size="13" font-weight="700" fill="#eef3fb" text-anchor="middle">Overview</text></g><g  opacity="0.28"><rect x="278.0" y="78.0" width="164" height="32" rx="8" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="360" y="98.5" font-size="13" font-weight="700" fill="#eef3fb" text-anchor="middle">Colleges</text></g><g  opacity="0.28"><rect x="544.0" y="78.0" width="132" height="32" rx="8" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="610" y="98.5" font-size="13" font-weight="700" fill="#eef3fb" text-anchor="middle">Finances</text></g><g  opacity="0.28"><rect x="74.0" y="149.0" width="152" height="46" rx="8" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="150" y="176.5" font-size="13" font-weight="700" fill="#eef3fb" text-anchor="middle">Engineering</text></g><g  opacity="0.28"><rect x="284.0" y="149.0" width="152" height="46" rx="8" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="360" y="176.5" font-size="13" font-weight="700" fill="#eef3fb" text-anchor="middle">Science</text></g><g  opacity="0.28"><rect x="494.0" y="149.0" width="152" height="46" rx="8" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="570" y="176.5" font-size="13" font-weight="700" fill="#eef3fb" text-anchor="middle">Business</text></g><g  opacity="0.28"><rect x="64.0" y="246.0" width="92" height="32" rx="6" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="73.0" y="267" font-size="12" fill="#eef3fb" opacity=".8">▦</text><text x="117" y="266.5" font-size="12.5" font-weight="700" fill="#eef3fb" text-anchor="middle">Table 5</text></g><g  opacity="0.28"><rect x="207.0" y="246.0" width="102" height="32" rx="6" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="216.0" y="267" font-size="12" fill="#eef3fb" opacity=".8">≡</text><text x="265" y="266.5" font-size="12.5" font-weight="700" fill="#eef3fb" text-anchor="middle">Paragraph 1</text></g><g  opacity="0.28"><rect x="314.0" y="246.0" width="92" height="32" rx="6" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="323.0" y="267" font-size="12" fill="#eef3fb" opacity=".8">▦</text><text x="367" y="266.5" font-size="12.5" font-weight="700" fill="#eef3fb" text-anchor="middle">Table 7</text></g><g  opacity="0.28"><rect x="416.0" y="246.0" width="92" height="32" rx="6" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="425.0" y="267" font-size="12" fill="#eef3fb" opacity=".8">▥</text><text x="469" y="266.5" font-size="12.5" font-weight="700" fill="#eef3fb" text-anchor="middle">Chart 2</text></g><g  opacity="0.28"><rect x="564.0" y="246.0" width="92" height="32" rx="6" fill="#121a2e" stroke="#2a3a58" stroke-width="1.1" /><text x="573.0" y="267" font-size="12" fill="#eef3fb" opacity=".8">▦</text><text x="617" y="266.5" font-size="12.5" font-weight="700" fill="#eef3fb" text-anchor="middle">Table 9</text></g></g><g class="st" data-s="1"><g transform="translate(20,30) scale(1.06)"><line  x1="360" y1="38.0" x2="360" y2="78.0" stroke="#7cc4ff" stroke-width="1.8" opacity="1"/><line  x1="360" y1="110.0" x2="150" y2="149.0" stroke="#5a6a8a" stroke-width="1.8" opacity="1"/><line  x1="150" y1="195.0" x2="110" y2="246.0" stroke="#7cc4ff" stroke-width="1.8" opacity="1"/><line  x1="360" y1="110.0" x2="360" y2="149.0" stroke="#5a6a8a" stroke-width="1.8" opacity="1"/><line  x1="360" y1="195.0" x2="360" y2="246.0" stroke="#7cc4ff" stroke-width="1.8" opacity="1"/><g  opacity="1"><rect x="229.0" y="6.0" width="262" height="32" rx="8" fill="#121a2e" stroke="#5a6a8a" stroke-width="1.6" stroke-dasharray="5 4"/><text x="360" y="26.5" font-size="13" font-weight="700" fill="#9aa7c5" text-anchor="middle">University Factbook 2023</text></g><g  opacity="1"><rect x="74.0" y="149.0" width="152" height="46" rx="8" fill="#121a2e" stroke="#5a6a8a" stroke-width="1.6" stroke-dasharray="5 4"/><text x="150" y="176.5" font-size="13" font-weight="700" fill="#9aa7c5" text-anchor="middle">Engineering</text></g><g  opacity="1"><rect x="284.0" y="149.0" width="152" height="46" rx="8" fill="#121a2e" stroke="#5a6a8a" stroke-width="1.6" stroke-dasharray="5 4"/><text x="360" y="176.5" font-size="13" font-weight="700" fill="#9aa7c5" text-anchor="middle">Science</text></g><g  opacity="1"><rect x="278.0" y="78.0" width="164" height="32" rx="8" fill="rgba(124,196,255,.12)" stroke="#7cc4ff" stroke-width="1.6" /><text x="360" y="98.5" font-size="13" font-weight="700" fill="#7cc4ff" text-anchor="middle">Colleges</text></g><g  opacity="1"><rect x="64.0" y="246.0" width="92" height="32" rx="6" fill="rgba(124,196,255,.12)" stroke="#7cc4ff" stroke-width="1.6" /><text x="73.0" y="267" font-size="12" fill="#7cc4ff" opacity=".8">▦</text><text x="117" y="266.5" font-size="12.5" font-weight="700" fill="#7cc4ff" text-anchor="middle">Table 5</text></g><g  opacity="1"><rect x="314.0" y="246.0" width="92" height="32" rx="6" fill="rgba(124,196,255,.12)" stroke="#7cc4ff" stroke-width="1.6" /><text x="323.0" y="267" font-size="12" fill="#7cc4ff" opacity=".8">▦</text><text x="367" y="266.5" font-size="12.5" font-weight="700" fill="#7cc4ff" text-anchor="middle">Table 7</text></g><rect x="349" y="209.5" width="22" height="22" rx="5" fill="rgba(255,192,107,.30)" stroke="#ffc06b" stroke-width="2"/><text x="360" y="225" font-size="12" font-weight="800" fill="#ffc06b" text-anchor="middle">w</text><g transform="translate(446,80) scale(.75)"><path d="M0,-12 L3.5,-3.5 L12,0 L3.5,3.5 L0,12 L-3.5,3.5 L-12,0 L-3.5,-3.5 z" fill="#7cc4ff"/></g><g transform="translate(160,247) scale(.75)"><path d="M0,-12 L3.5,-3.5 L12,0 L3.5,3.5 L0,12 L-3.5,3.5 L-12,0 L-3.5,-3.5 z" fill="#7cc4ff"/></g><g transform="translate(404,243) scale(.75)"><path d="M0,-12 L3.5,-3.5 L12,0 L3.5,3.5 L0,12 L-3.5,3.5 L-12,0 L-3.5,-3.5 z" fill="#7cc4ff"/></g><text x="520" y="30" font-size="11.5" fill="#9aa7c5">dashed = ancestors, added with the hits</text></g><path d="M800,112 C724,112 704,246.2 644,246.2 L427.0,246.2 L415.4,251.5" fill="none" stroke="#ffc06b" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#m_ffc06b)"/><rect x="800" y="10" width="400" height="137" rx="12" fill="#121a2e" stroke="#7cc4ff" stroke-width="1.4"/><text x="820" y="40" font-size="18" font-weight="800" fill="#7cc4ff">A · search</text><text x="1184" y="40" font-size="12" fill="#eef3fb" text-anchor="end" font-family="ui-monospace,monospace">Search(“lost students”)</text><text x="820" y="66" font-size="14" font-weight="700" fill="#eef3fb">start traversal at a new topic</text><text x="820" y="87" font-size="12.5" font-weight="400" fill="#9aa7c5">summary  →  Colleges</text><text x="820" y="108" font-size="12.5" font-weight="400" fill="#9aa7c5">leaf  →  Table 5</text><text x="820" y="129" font-size="12.5" font-weight="400" fill="#ffc06b">witness  →  “Science enrollment fell 4% in 2023”</text></g><g class="st" data-s="2"><g transform="translate(20,30) scale(1.06)"><line marker-end="url(#m_c084fc)" x1="360" y1="195.0" x2="258" y2="246.0" stroke="#c084fc" stroke-width="1.8" opacity="1"/><line marker-end="url(#m_c084fc)" x1="360" y1="195.0" x2="462" y2="246.0" stroke="#c084fc" stroke-width="1.8" opacity="1"/><g  opacity="1"><rect x="207.0" y="246.0" width="102" height="32" rx="6" fill="rgba(192,132,252,.08)" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="5 4"/><text x="216.0" y="267" font-size="12" fill="#c084fc" opacity=".8">≡</text><text x="265" y="266.5" font-size="12.5" font-weight="700" fill="#c084fc" text-anchor="middle">Paragraph 1</text></g><g  opacity="1"><rect x="416.0" y="246.0" width="92" height="32" rx="6" fill="rgba(192,132,252,.08)" stroke="#c084fc" stroke-width="1.6" stroke-dasharray="5 4"/><text x="425.0" y="267" font-size="12" fill="#c084fc" opacity=".8">▥</text><text x="469" y="266.5" font-size="12.5" font-weight="700" fill="#c084fc" text-anchor="middle">Chart 2</text></g><g ><rect x="300.0" y="211.5" width="18" height="18" rx="4" fill="rgba(255,192,107,.18)" stroke="#ffc06b" stroke-width="1.4"/><text x="309.0" y="224.5" font-size="11" font-weight="700" fill="#ffc06b" text-anchor="middle">w</text></g><g ><rect x="402.0" y="211.5" width="18" height="18" rx="4" fill="rgba(255,192,107,.18)" stroke="#ffc06b" stroke-width="1.4"/><text x="411.0" y="224.5" font-size="11" font-weight="700" fill="#ffc06b" text-anchor="middle">w</text></g><text x="258" y="296" font-size="11" fill="#ffc06b" text-anchor="middle">“all figures are for 2023”</text><text x="462" y="296" font-size="11" fill="#ffc06b" text-anchor="middle">“falling since 2021”</text></g><rect x="800" y="155" width="400" height="97" rx="12" fill="#121a2e" stroke="#c084fc" stroke-width="1.4"/><text x="820" y="185" font-size="18" font-weight="800" fill="#c084fc">B · descend</text><text x="1184" y="185" font-size="12" fill="#eef3fb" text-anchor="end" font-family="ui-monospace,monospace">Descend(Science)</text><text x="820" y="211" font-size="14" font-weight="700" fill="#eef3fb">more specific information from the children</text><text x="820" y="232" font-size="12.5" font-weight="400" fill="#9aa7c5">children join with the witnesses on their edges</text></g><g class="st" data-s="3"><g transform="translate(20,30) scale(1.06)"><rect x="228.0" y="5.0" width="264" height="34" fill="#0b101e"/><g  opacity="1"><rect x="229.0" y="6.0" width="262" height="32" rx="8" fill="rgba(126,231,135,.12)" stroke="#7ee787" stroke-width="1.6" /><text x="360" y="26.5" font-size="13" font-weight="700" fill="#7ee787" text-anchor="middle">University Factbook 2023</text></g><path d="M382,76 L382,42" stroke="#7ee787" stroke-width="2.2" fill="none"  marker-end="url(#m_7ee787)"/><text x="392" y="64" font-size="12" fill="#7ee787" font-weight="800">ascend</text></g><rect x="800" y="260" width="400" height="97" rx="12" fill="#121a2e" stroke="#7ee787" stroke-width="1.4"/><text x="820" y="290" font-size="18" font-weight="800" fill="#7ee787">C · ascend</text><text x="1184" y="290" font-size="12" fill="#eef3fb" text-anchor="end" font-family="ui-monospace,monospace">Read(Factbook 2023)</text><text x="820" y="316" font-size="14" font-weight="700" fill="#eef3fb">more abstract context from ancestors</text><text x="820" y="337" font-size="12.5" font-weight="400" fill="#9aa7c5">read an ancestor · from any node upward</text></g></svg>
+  </div>
+<div class="ctrl"><button id="prev">◂</button><span id="ind"></span><button id="next">▸</button></div>
+  <div class="foot">11 / 26</div>
+</div>
+<script>
+(function(){
+  const els=[...document.querySelectorAll('.st')]; const N=Math.max(...els.map(e=>+e.dataset.s))+1;
+  let cur = location.search.includes('all') ? N-1 : 0;
+  const ind=document.getElementById('ind');
+  function render(){ els.forEach(e=>e.classList.toggle('shown', +e.dataset.s<=cur)); if(ind) ind.textContent='step '+cur+' / '+(N-1); }
+  function go(d){ cur=Math.max(0,Math.min(N-1,cur+d)); render(); }
+  const nx=document.getElementById('next'), pv=document.getElementById('prev');
+  if(nx) nx.onclick=e=>{e.stopPropagation();go(1);}; if(pv) pv.onclick=e=>{e.stopPropagation();go(-1);};
+  document.querySelector('.slide').addEventListener('click',()=>go(1));
+  document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(1);} else if(e.key==='ArrowLeft'){e.preventDefault();go(-1);} });
+  render();
+})();
+</script>
+</body></html>

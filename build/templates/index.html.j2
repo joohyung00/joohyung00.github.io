@@ -61,16 +61,16 @@
 
 {# ============================================================ 04 publications #}
 <section class="sec" id="pubs">
-  <div class="lab"><h2>Publications</h2><div class="sub">{{ publications | length }} papers · <a href="{{ profile.scholar }}">scholar ↗</a></div></div>
+  <div class="lab"><h2>Selected Publications</h2><div class="sub"><a href="{{ profile.scholar }}">full list on Scholar ↗</a></div></div>
   <div>
-    {% for p in publications %}
+    {% for p in publications if p.selected is not defined or p.selected %}
     <article class="pub" id="pub-{{ p.key }}">
-      <img src="{{ p.thumb }}" alt="" width="72" height="72" loading="lazy">
+      <span class="pt"><img class="lt" src="{{ p.thumb }}_light.webp" alt="" width="72" height="72" loading="lazy"><img class="dk" src="{{ p.thumb }}_dark.webp" alt="" width="72" height="72" loading="lazy"></span>
       <div>
         <span class="badge">{{ p.venue }}</span>
         <h3>{{ p.title }}</h3>
         <div class="au">{{ p.authors | bold_self(profile.me) | safe }}</div>
-        <div class="links">{% for label, url in p.links.items() %}<a href="{{ url }}">{{ label }}</a>{% endfor %}</div>
+        {% if p.links %}<div class="links">{% for label, url in p.links.items() %}<a href="{{ url }}">{{ label }}</a>{% endfor %}</div>{% endif %}
         <details>
           <summary>summary</summary>
           <p>{{ p.summary }}</p>

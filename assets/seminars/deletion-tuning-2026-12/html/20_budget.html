@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>deletion-tuning — Training Budget per Method</title>
+<style>
+  :root{                                  /* dark (default): the lilac navy, violet and sky */
+    --bg:#0b1020; --surround:#05070e;
+    --ink:#f1f4fc; --text:#d3daec; --muted:#9aa7c5; --dim:#66759a;
+    --line:#3b4a70; --hair:#1e2946; --wash:#121a30; --box:#161f37; --mid:#46557a; --deep:#93a0bf;
+    --accent:#c084fc; --accent2:#7cc4ff; --c3:#ffc06b; --c4:#d34a9a; --c5:#4cf0c2; --alert:#ff7b72;
+    --part-bg:#161f37; --part-ink:#f1f4fc; --part-a:#c084fc; --part-b:#7cc4ff;
+  }
+  :root[data-mode="light"]{               /* light: white paper, navy ink, the same two hues deepened */
+    --bg:#ffffff; --surround:#e3e2ec;
+    --ink:#161a36; --text:#2a2f4c; --muted:#5c6382; --dim:#949ab4;
+    --line:#aaafc8; --hair:#e1e2ee; --wash:#f3f2fa; --box:#ffffff; --mid:#bcc0d5; --deep:#6c7290;
+    --accent:#7c3aed; --accent2:#10568c; --c3:#c17f21; --c4:#d470b5; --c5:#1c9273; --alert:#af2934;
+    --part-bg:#1b1f45; --part-ink:#ffffff; --part-a:#c084fc; --part-b:#7cc4ff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:var(--surround); display:grid; place-items:center; min-height:100vh;
+    font-family:Calibri,Carlito,"Segoe UI","Helvetica Neue","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    color:var(--text); -webkit-font-smoothing:antialiased;
+  }
+  .slide{
+    width:min(100vw,177.78vh); aspect-ratio:16/9;
+    container-type:size; position:relative; overflow:hidden; background:var(--bg);
+    display:flex; flex-direction:column; padding:4.2cqw 5.2cqw 5cqw;
+    font-size:2cqw; line-height:1.35; word-break:keep-all;
+  }
+  /* ---- title: plain text over a hairline; the short violet-to-sky stroke is the theme's one signature ---- */
+  h1{ margin:0 0 2cqw; padding-bottom:1.15cqw; font-size:3.2cqw; font-weight:700; color:var(--ink); line-height:1.15; letter-spacing:-.01em;
+      border-bottom:1px solid var(--hair); position:relative; }
+  h1::after{ content:""; position:absolute; left:0; bottom:-.16cqw; width:7.5cqw; height:.3cqw; border-radius:.3cqw;
+      background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .body{ flex:1; min-height:0; display:flex; flex-direction:column; gap:1.5cqw; }
+  p{ margin:0; }
+  b,strong{ font-weight:700; color:var(--ink); }
+  .muted{ color:var(--muted); } .dim{ color:var(--dim); }
+  /* ---- colour = identity: a hue class picks --c (and its wash --cw); every coloured mark below reads them ---- */
+  .on,.c1{ --c:var(--accent); } .on2,.c2{ --c:var(--accent2); } .c3{ --c:var(--c3); } .c4{ --c:var(--c4); } .c5,.ok{ --c:var(--c5); } .bad{ --c:var(--alert); }
+  :is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ --cw:color-mix(in srgb, var(--c) 17%, var(--bg)); color:var(--c); }
+  /* ---- the figure fills what is left under the title (no floating picture in a void) ---- */
+  .fig{ flex:1; min-height:0; }
+  .fig > svg{ width:100%; height:100%; display:block; }
+  svg text{ font-family:inherit; }
+  .cols{ flex:1; min-height:0; display:grid; grid-template-columns:var(--cols,3fr 2fr); gap:3.2cqw; align-items:stretch; }
+  .cols > *{ min-height:0; min-width:0; }
+  /* ---- one conclusion line (optional, not on every slide) ---- */
+  .take{ margin-top:auto; border-top:1px solid var(--hair); padding-top:1.1cqw; font-size:2.15cqw; color:var(--ink); }
+  .cap{ font-size:1.45cqw; color:var(--muted); }                       /* legend / basis line only */
+  ul{ margin:0; padding-left:1.7cqw; list-style:none; }
+  ul li{ position:relative; margin:.6cqw 0; }
+  ul li::before{ content:"•"; position:absolute; left:-1.5cqw; color:var(--accent); }
+  /* ---- SVG vocabulary: use these classes instead of hex colours ---- */
+  svg .bx{ fill:var(--box); stroke:var(--line); stroke-width:1.5; rx:7px; }     /* an ordinary box: thin line, barely rounded */
+  svg .bx.ctx{ fill:var(--wash); stroke:none; }                        /* context / container: a flat area */
+  svg .bx:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--cw); stroke:var(--c); stroke-width:2.5; }      /* a box that carries a hue */
+  svg .ar{ fill:none; stroke:var(--deep); stroke-width:1.6; marker-end:url(#ah); }
+  svg .ar:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ stroke:var(--c); stroke-width:2.4; }
+  svg .ah, svg .ah-on{ fill:context-stroke; }                          /* the arrowhead takes its line's colour */
+  svg .t{ fill:var(--ink); font-size:20px; }                           /* label */
+  svg .t.s{ fill:var(--muted); font-size:17px; }                       /* structural sub-label, legend */
+  svg .t.l{ font-size:24px; } svg .t.b{ font-weight:700; }
+  svg .t:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--c); font-weight:700; }
+  svg .t.m{ text-anchor:middle; } svg .t.e{ text-anchor:end; }
+  svg .ax{ stroke:var(--deep); stroke-width:1.5; fill:none; }          /* chart axis: left and bottom only */
+  svg .grid{ stroke:var(--hair); stroke-width:1; }
+  svg .ln{ fill:none; stroke-width:2.2; stroke:var(--deep); }          /* a series that is context */
+  svg .ln.ref{ stroke:var(--ink); } svg .ln.soft{ stroke:var(--dim); }
+  svg .ln:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ stroke:var(--c); stroke-width:2.8; }                /* a series with an identity */
+  svg .ln.on{ stroke-width:3.4; }                                      /* ours: a little heavier */
+  svg .ln.null{ stroke:var(--dim); stroke-width:1.6; stroke-dasharray:6 5; }
+  svg .f{ fill:var(--mid); } svg .f.deep{ fill:var(--deep); } svg .f.ink{ fill:var(--ink); }
+  svg .f:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--c); } svg .lo{ opacity:.42; }             /* lo: a lighter mark of the same thing (e.g. training vs dev) */
+  /* ---- table: rules above and below, no vertical lines, no filled header ---- */
+  table{ width:100%; border-collapse:collapse; font-size:1.95cqw; font-variant-numeric:tabular-nums; }
+  thead th{ text-align:left; font-weight:700; color:var(--ink); padding:.7cqw 1.2cqw; border-top:.2cqw solid var(--deep); border-bottom:.1cqw solid var(--deep); }
+  tbody td{ padding:.6cqw 1.2cqw; border-bottom:1px solid var(--hair); }
+  tbody tr:last-child td{ border-bottom:.2cqw solid var(--deep); }
+  th.n,td.n{ text-align:right; }
+  tbody tr.rule td{ border-top:.1cqw solid var(--deep); }              /* start of a new group of rows */
+  tbody tr:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad) td{ color:var(--c); font-weight:700; background:var(--cw); }       /* a row with an identity (ours: on) */
+  td.best{ font-weight:700; color:var(--ink); }
+  /* ---- verbatim excerpt: a real prompt, log line, question, answer ---- */
+  .excerpt{ font-family:"SF Mono",Menlo,Consolas,"Liberation Mono","DejaVu Sans Mono",monospace; font-size:1.5cqw; line-height:1.5; white-space:pre-wrap;
+            background:var(--wash); border-left:.3cqw solid var(--line); border-radius:0 .5cqw .5cqw 0; padding:1.2cqw 1.6cqw; }
+  .excerpt, .excerpt:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ color:var(--text); }
+  .excerpt:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ border-left-color:var(--c); }                      /* whose excerpt it is */
+  .excerpt mark{ background:var(--cw, color-mix(in srgb, var(--accent) 17%, var(--bg))); color:var(--c, var(--accent)); font-weight:700; padding:0 .2cqw; }
+  .src{ font-size:1.35cqw; color:var(--muted); margin-top:.5cqw; }     /* where the excerpt comes from */
+  /* ---- numbers as the subject: rows of number + phrase ---- */
+  .facts{ display:grid; grid-template-columns:max-content 1fr; column-gap:3.4cqw; align-items:baseline; }
+  .facts > .k{ font-size:3.6cqw; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; padding:1.5cqw 0; border-top:1px solid var(--hair); white-space:nowrap; }
+  .facts > .v{ font-size:2.2cqw; padding:1.5cqw 0; border-top:1px solid var(--hair); }
+  .facts > .k:first-child, .facts > .k:first-child + .v{ border-top:none; }
+  .facts > .k:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ color:var(--c); }
+  .facts.fill{ flex:1; min-height:0; grid-auto-rows:1fr; overflow:hidden; }       /* a slide that is only these rows: they share the page height */
+  .facts.fill > .k, .facts.fill > .v{ border-top:none; align-self:center; }
+  .facts.fill > .k{ align-self:stretch; display:flex; align-items:center; position:relative; }
+  .facts.fill > .k::before{ content:""; position:absolute; left:0; top:0; width:100cqw; border-top:1px solid var(--hair); }
+  .facts.fill > .k:first-child::before{ display:none; }
+  /* ---- click steps (optional): data-s="1|2|…" appears on click / →. ?all=1 shows everything ---- */
+  .slide.anim [data-s]{ visibility:hidden; } .slide.anim [data-s].shown{ visibility:visible; }
+  /* ---- footer: page number only ---- */
+  .foot{ position:absolute; right:5.2cqw; bottom:2.1cqw; font-size:1.3cqw; color:var(--dim); font-variant-numeric:tabular-nums; }
+</style><style>
+  .mx,.mv{ font-family:"STIX Two Text","STIX Two Math","Latin Modern Roman","Cambria Math",Cambria,"Times New Roman","Liberation Serif","DejaVu Serif",serif; }
+  .mv{ font-style:italic; font-size:1.08em; }
+  .crumb{ font-size:1.45cqw; color:var(--muted); margin:-1.7cqw 0 .7cqw; }
+  .crumb b{ color:var(--ink); font-weight:700; }
+  .take b.on{ color:var(--accent); }
+  .srcl{ position:absolute; left:5.2cqw; bottom:2.1cqw; font-size:1.3cqw; color:var(--dim); }
+  .pfig{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:.5cqw 0; }
+  .pfig img{ display:block; max-width:100%; max-height:100%; background:white; }
+  :root[data-mode="dark"] .pfig img{ padding:.8cqw; }
+  .nums{ display:grid; grid-template-columns:repeat(var(--n,3),1fr); column-gap:3cqw; border-top:1px solid var(--hair); padding-top:1.1cqw; }
+  .nums .k{ font-size:3cqw; font-weight:700; color:var(--ink); line-height:1.15; font-variant-numeric:tabular-nums; }
+  .nums .k.on{ color:var(--accent); } .nums .k.bad{ color:var(--alert); }
+  .nums .v{ font-size:1.75cqw; color:var(--muted); }
+  .st{ opacity:0; transition:opacity .3s; }
+  .st.shown{ opacity:1; }
+  .slide.anim{ cursor:pointer; }
+  .ctrl{ position:absolute; left:50%; transform:translateX(-50%); bottom:1.8cqw; display:flex; gap:.8cqw; align-items:center; font-size:1.3cqw; color:var(--dim); }
+  .ctrl button{ font:inherit; color:var(--muted); background:none; border:1px solid var(--line); padding:.1cqw .8cqw; cursor:pointer; }
+</style>
+<script>(function(){var m=/[?&]mode=(dark|light)/.exec(location.search);if(m)document.documentElement.setAttribute('data-mode',m[1]);})();</script></head>
+<body>
+<div class="slide">
+  <div class="crumb"><b>4. Experiments</b> / Training budget</div>
+  <h1>Training Budget per Method</h1>
+  <div class="body">
+    <style>
+  .tg{ display:inline-block; padding:.2cqw .8cqw; margin:.16cqw .45cqw .16cqw 0; border:1px solid var(--line); border-radius:.35cqw; background:var(--bg); font-size:1.5cqw; white-space:nowrap; }
+  .tg.m{ background:var(--wash); font-variant-numeric:tabular-nums; }
+  .tg.k{ color:var(--muted); background:none; }
+  .two{ display:grid; grid-template-columns:44fr 56fr; gap:2.6cqw; align-items:start; }
+  .two h3{ margin:0 0 .5cqw; font-size:1.5cqw; font-weight:700; color:var(--muted); }
+  .two td, .two th{ padding-top:.62cqw; padding-bottom:.62cqw; vertical-align:middle; }
+  .also{ margin-top:1.5cqw; display:flex; gap:2.2cqw; align-items:center; font-size:1.5cqw; }
+  .also b{ color:var(--muted); font-weight:700; margin-right:.6cqw; }
+</style>
+<div class="two"><div><h3>The same for every method</h3><table><thead><tr><th>Regime</th><th>Budget</th></tr></thead><tbody>
+<tr><td><b>GRPO · GSM8K</b></td><td><span class="tg m">3 epochs</span><span class="tg m">batch 64</span><span class="tg m">4 rollouts</span></td></tr>
+<tr><td><b>GRPO · SimpleRL-Zoo</b></td><td><span class="tg m">150 steps</span><span class="tg m">batch 256</span><span class="tg m">8 rollouts</span></td></tr>
+<tr><td><b>SFT</b></td><td><span class="tg m">400 steps per task</span><span class="tg m">batch 4</span></td></tr>
+<tr><td><b>SDFT</b></td><td><span class="tg m">2 epochs</span><span class="tg m">batch 32</span></td></tr>
+</tbody></table></div>
+<div><h3>Different per method · GRPO on GSM8K</h3><table><thead><tr><th>Method</th><th>Trained</th><th style="white-space:nowrap">Learning rate</th></tr></thead><tbody>
+<tr><td><b style="color:var(--accent2)">FFT</b></td><td><span class="tg">every weight</span></td><td><span class="tg m">10<sup>−6</sup></span></td></tr>
+<tr><td><b style="color:var(--c3)">LoRA <i class="mv">r</i> = 1, <i class="mv">r</i> = 4</b></td><td><span class="tg">all 7 projections</span></td><td><span class="tg m">10<sup>−4</sup></span></td></tr>
+<tr><td><b style="color:var(--c5)">Sparse FT 1%, 0.05%</b></td><td><span class="tg">random 1% · 0.05% of all weights</span></td><td><span class="tg m">10<sup>−4</sup></span><span class="tg m">10<sup>−3</sup></span></td></tr>
+<tr><td><b style="color:var(--accent)">Deletion Tuning</b></td><td><span class="tg">one logit per gate weight</span></td><td><span class="tg m">3×10<sup>−4</sup></span></td></tr>
+</tbody></table></div></div>
+<div class="also"><span><b>Hardware</b><span class="tg">H200 GPUs</span><span class="tg">1 GPU up to 3B</span><span class="tg">multi-GPU above</span></span><span><b>Not reported</b><span class="tg k">training time</span><span class="tg k">GPU hours</span></span></div>
+<p class="take">Every method gets <b class="on">the same data and the same number of steps</b> · training time is not reported</p>
+  </div>
+  <div class="srcl">Lu et al., NeurIPS 2026 · Section 5.1</div>
+  <div class="foot">20 / 27</div>
+</div>
+</body></html>

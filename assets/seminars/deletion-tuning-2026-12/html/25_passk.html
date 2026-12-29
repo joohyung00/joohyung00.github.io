@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>deletion-tuning — Pass@k of the Base Model and Deletion Tuning</title>
+<style>
+  :root{                                  /* dark (default): the lilac navy, violet and sky */
+    --bg:#0b1020; --surround:#05070e;
+    --ink:#f1f4fc; --text:#d3daec; --muted:#9aa7c5; --dim:#66759a;
+    --line:#3b4a70; --hair:#1e2946; --wash:#121a30; --box:#161f37; --mid:#46557a; --deep:#93a0bf;
+    --accent:#c084fc; --accent2:#7cc4ff; --c3:#ffc06b; --c4:#d34a9a; --c5:#4cf0c2; --alert:#ff7b72;
+    --part-bg:#161f37; --part-ink:#f1f4fc; --part-a:#c084fc; --part-b:#7cc4ff;
+  }
+  :root[data-mode="light"]{               /* light: white paper, navy ink, the same two hues deepened */
+    --bg:#ffffff; --surround:#e3e2ec;
+    --ink:#161a36; --text:#2a2f4c; --muted:#5c6382; --dim:#949ab4;
+    --line:#aaafc8; --hair:#e1e2ee; --wash:#f3f2fa; --box:#ffffff; --mid:#bcc0d5; --deep:#6c7290;
+    --accent:#7c3aed; --accent2:#10568c; --c3:#c17f21; --c4:#d470b5; --c5:#1c9273; --alert:#af2934;
+    --part-bg:#1b1f45; --part-ink:#ffffff; --part-a:#c084fc; --part-b:#7cc4ff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:var(--surround); display:grid; place-items:center; min-height:100vh;
+    font-family:Calibri,Carlito,"Segoe UI","Helvetica Neue","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    color:var(--text); -webkit-font-smoothing:antialiased;
+  }
+  .slide{
+    width:min(100vw,177.78vh); aspect-ratio:16/9;
+    container-type:size; position:relative; overflow:hidden; background:var(--bg);
+    display:flex; flex-direction:column; padding:4.2cqw 5.2cqw 5cqw;
+    font-size:2cqw; line-height:1.35; word-break:keep-all;
+  }
+  /* ---- title: plain text over a hairline; the short violet-to-sky stroke is the theme's one signature ---- */
+  h1{ margin:0 0 2cqw; padding-bottom:1.15cqw; font-size:3.2cqw; font-weight:700; color:var(--ink); line-height:1.15; letter-spacing:-.01em;
+      border-bottom:1px solid var(--hair); position:relative; }
+  h1::after{ content:""; position:absolute; left:0; bottom:-.16cqw; width:7.5cqw; height:.3cqw; border-radius:.3cqw;
+      background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .body{ flex:1; min-height:0; display:flex; flex-direction:column; gap:1.5cqw; }
+  p{ margin:0; }
+  b,strong{ font-weight:700; color:var(--ink); }
+  .muted{ color:var(--muted); } .dim{ color:var(--dim); }
+  /* ---- colour = identity: a hue class picks --c (and its wash --cw); every coloured mark below reads them ---- */
+  .on,.c1{ --c:var(--accent); } .on2,.c2{ --c:var(--accent2); } .c3{ --c:var(--c3); } .c4{ --c:var(--c4); } .c5,.ok{ --c:var(--c5); } .bad{ --c:var(--alert); }
+  :is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ --cw:color-mix(in srgb, var(--c) 17%, var(--bg)); color:var(--c); }
+  /* ---- the figure fills what is left under the title (no floating picture in a void) ---- */
+  .fig{ flex:1; min-height:0; }
+  .fig > svg{ width:100%; height:100%; display:block; }
+  svg text{ font-family:inherit; }
+  .cols{ flex:1; min-height:0; display:grid; grid-template-columns:var(--cols,3fr 2fr); gap:3.2cqw; align-items:stretch; }
+  .cols > *{ min-height:0; min-width:0; }
+  /* ---- one conclusion line (optional, not on every slide) ---- */
+  .take{ margin-top:auto; border-top:1px solid var(--hair); padding-top:1.1cqw; font-size:2.15cqw; color:var(--ink); }
+  .cap{ font-size:1.45cqw; color:var(--muted); }                       /* legend / basis line only */
+  ul{ margin:0; padding-left:1.7cqw; list-style:none; }
+  ul li{ position:relative; margin:.6cqw 0; }
+  ul li::before{ content:"•"; position:absolute; left:-1.5cqw; color:var(--accent); }
+  /* ---- SVG vocabulary: use these classes instead of hex colours ---- */
+  svg .bx{ fill:var(--box); stroke:var(--line); stroke-width:1.5; rx:7px; }     /* an ordinary box: thin line, barely rounded */
+  svg .bx.ctx{ fill:var(--wash); stroke:none; }                        /* context / container: a flat area */
+  svg .bx:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--cw); stroke:var(--c); stroke-width:2.5; }      /* a box that carries a hue */
+  svg .ar{ fill:none; stroke:var(--deep); stroke-width:1.6; marker-end:url(#ah); }
+  svg .ar:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ stroke:var(--c); stroke-width:2.4; }
+  svg .ah, svg .ah-on{ fill:context-stroke; }                          /* the arrowhead takes its line's colour */
+  svg .t{ fill:var(--ink); font-size:20px; }                           /* label */
+  svg .t.s{ fill:var(--muted); font-size:17px; }                       /* structural sub-label, legend */
+  svg .t.l{ font-size:24px; } svg .t.b{ font-weight:700; }
+  svg .t:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--c); font-weight:700; }
+  svg .t.m{ text-anchor:middle; } svg .t.e{ text-anchor:end; }
+  svg .ax{ stroke:var(--deep); stroke-width:1.5; fill:none; }          /* chart axis: left and bottom only */
+  svg .grid{ stroke:var(--hair); stroke-width:1; }
+  svg .ln{ fill:none; stroke-width:2.2; stroke:var(--deep); }          /* a series that is context */
+  svg .ln.ref{ stroke:var(--ink); } svg .ln.soft{ stroke:var(--dim); }
+  svg .ln:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ stroke:var(--c); stroke-width:2.8; }                /* a series with an identity */
+  svg .ln.on{ stroke-width:3.4; }                                      /* ours: a little heavier */
+  svg .ln.null{ stroke:var(--dim); stroke-width:1.6; stroke-dasharray:6 5; }
+  svg .f{ fill:var(--mid); } svg .f.deep{ fill:var(--deep); } svg .f.ink{ fill:var(--ink); }
+  svg .f:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--c); } svg .lo{ opacity:.42; }             /* lo: a lighter mark of the same thing (e.g. training vs dev) */
+  /* ---- table: rules above and below, no vertical lines, no filled header ---- */
+  table{ width:100%; border-collapse:collapse; font-size:1.95cqw; font-variant-numeric:tabular-nums; }
+  thead th{ text-align:left; font-weight:700; color:var(--ink); padding:.7cqw 1.2cqw; border-top:.2cqw solid var(--deep); border-bottom:.1cqw solid var(--deep); }
+  tbody td{ padding:.6cqw 1.2cqw; border-bottom:1px solid var(--hair); }
+  tbody tr:last-child td{ border-bottom:.2cqw solid var(--deep); }
+  th.n,td.n{ text-align:right; }
+  tbody tr.rule td{ border-top:.1cqw solid var(--deep); }              /* start of a new group of rows */
+  tbody tr:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad) td{ color:var(--c); font-weight:700; background:var(--cw); }       /* a row with an identity (ours: on) */
+  td.best{ font-weight:700; color:var(--ink); }
+  /* ---- verbatim excerpt: a real prompt, log line, question, answer ---- */
+  .excerpt{ font-family:"SF Mono",Menlo,Consolas,"Liberation Mono","DejaVu Sans Mono",monospace; font-size:1.5cqw; line-height:1.5; white-space:pre-wrap;
+            background:var(--wash); border-left:.3cqw solid var(--line); border-radius:0 .5cqw .5cqw 0; padding:1.2cqw 1.6cqw; }
+  .excerpt, .excerpt:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ color:var(--text); }
+  .excerpt:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ border-left-color:var(--c); }                      /* whose excerpt it is */
+  .excerpt mark{ background:var(--cw, color-mix(in srgb, var(--accent) 17%, var(--bg))); color:var(--c, var(--accent)); font-weight:700; padding:0 .2cqw; }
+  .src{ font-size:1.35cqw; color:var(--muted); margin-top:.5cqw; }     /* where the excerpt comes from */
+  /* ---- numbers as the subject: rows of number + phrase ---- */
+  .facts{ display:grid; grid-template-columns:max-content 1fr; column-gap:3.4cqw; align-items:baseline; }
+  .facts > .k{ font-size:3.6cqw; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; padding:1.5cqw 0; border-top:1px solid var(--hair); white-space:nowrap; }
+  .facts > .v{ font-size:2.2cqw; padding:1.5cqw 0; border-top:1px solid var(--hair); }
+  .facts > .k:first-child, .facts > .k:first-child + .v{ border-top:none; }
+  .facts > .k:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ color:var(--c); }
+  .facts.fill{ flex:1; min-height:0; grid-auto-rows:1fr; overflow:hidden; }       /* a slide that is only these rows: they share the page height */
+  .facts.fill > .k, .facts.fill > .v{ border-top:none; align-self:center; }
+  .facts.fill > .k{ align-self:stretch; display:flex; align-items:center; position:relative; }
+  .facts.fill > .k::before{ content:""; position:absolute; left:0; top:0; width:100cqw; border-top:1px solid var(--hair); }
+  .facts.fill > .k:first-child::before{ display:none; }
+  /* ---- click steps (optional): data-s="1|2|…" appears on click / →. ?all=1 shows everything ---- */
+  .slide.anim [data-s]{ visibility:hidden; } .slide.anim [data-s].shown{ visibility:visible; }
+  /* ---- footer: page number only ---- */
+  .foot{ position:absolute; right:5.2cqw; bottom:2.1cqw; font-size:1.3cqw; color:var(--dim); font-variant-numeric:tabular-nums; }
+</style><style>
+  .mx,.mv{ font-family:"STIX Two Text","STIX Two Math","Latin Modern Roman","Cambria Math",Cambria,"Times New Roman","Liberation Serif","DejaVu Serif",serif; }
+  .mv{ font-style:italic; font-size:1.08em; }
+  .crumb{ font-size:1.45cqw; color:var(--muted); margin:-1.7cqw 0 .7cqw; }
+  .crumb b{ color:var(--ink); font-weight:700; }
+  .take b.on{ color:var(--accent); }
+  .srcl{ position:absolute; left:5.2cqw; bottom:2.1cqw; font-size:1.3cqw; color:var(--dim); }
+  .pfig{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:.5cqw 0; }
+  .pfig img{ display:block; max-width:100%; max-height:100%; background:white; }
+  :root[data-mode="dark"] .pfig img{ padding:.8cqw; }
+  .nums{ display:grid; grid-template-columns:repeat(var(--n,3),1fr); column-gap:3cqw; border-top:1px solid var(--hair); padding-top:1.1cqw; }
+  .nums .k{ font-size:3cqw; font-weight:700; color:var(--ink); line-height:1.15; font-variant-numeric:tabular-nums; }
+  .nums .k.on{ color:var(--accent); } .nums .k.bad{ color:var(--alert); }
+  .nums .v{ font-size:1.75cqw; color:var(--muted); }
+  .st{ opacity:0; transition:opacity .3s; }
+  .st.shown{ opacity:1; }
+  .slide.anim{ cursor:pointer; }
+  .ctrl{ position:absolute; left:50%; transform:translateX(-50%); bottom:1.8cqw; display:flex; gap:.8cqw; align-items:center; font-size:1.3cqw; color:var(--dim); }
+  .ctrl button{ font:inherit; color:var(--muted); background:none; border:1px solid var(--line); padding:.1cqw .8cqw; cursor:pointer; }
+</style>
+<script>(function(){var m=/[?&]mode=(dark|light)/.exec(location.search);if(m)document.documentElement.setAttribute('data-mode',m[1]);})();</script><style>
+  .cond{ position:absolute; top:2.55cqw; right:5.2cqw; display:flex; align-items:center; gap:.45cqw; font-size:1.25cqw; line-height:1.2; }
+  .cond .cs{ font-weight:700; color:var(--ink); margin-left:.9cqw; }
+  .cond .cs:first-child{ margin-left:0; }
+  .cond .ct{ padding:.12cqw .6cqw; border:1px solid var(--line); border-radius:.3cqw; background:var(--bg); color:var(--ink); white-space:nowrap; }
+</style></head>
+<body>
+<div class="slide">
+  <div class="crumb"><b>4. Experiments</b> / Q3 · Is it a new capability?</div>
+  <div class="cond"><span class="cs">GRPO</span><span class="ct">Llama8B · GSM8K</span><span class="ct">Qwen7B · SimpleRL-Zoo, mean of 6 held-out benchmarks</span></div>
+  <h1>Pass@k of the Base Model and Deletion Tuning</h1>
+  <div class="body">
+    <div class="fig">
+<svg viewBox="0 0 1200 490">
+<text x="84" y="25" font-size="16" fill="var(--ink)"><tspan font-weight="800">pass@k</tspan><tspan dx="12" fill="var(--muted)">a problem counts as solved if any of its <tspan class="mv">k</tspan> sampled answers is correct</tspan></text>
+<rect x="950" y="9" width="14" height="14" rx="2" fill="var(--mid)"/><text x="970" y="21" font-size="14" fill="var(--muted)" font-weight="400">Base</text><rect x="1023.36" y="9" width="14" height="14" rx="2" fill="var(--accent)"/><text x="1043.3600000000001" y="21" font-size="14" fill="var(--accent)" font-weight="700">Deletion Tuning</text>
+<text x="329" y="58" font-size="18" font-weight="700" fill="var(--ink)" text-anchor="middle">Llama8B · GSM8K</text>
+<line x1="84" y1="400.0" x2="574" y2="400.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="74" y="404.0" font-size="12" fill="var(--dim)" text-anchor="end">20</text>
+<line x1="84" y1="321.0" x2="574" y2="321.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="74" y="325.0" font-size="12" fill="var(--dim)" text-anchor="end">40</text>
+<line x1="84" y1="242.0" x2="574" y2="242.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="74" y="246.0" font-size="12" fill="var(--dim)" text-anchor="end">60</text>
+<line x1="84" y1="163.0" x2="574" y2="163.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="74" y="167.0" font-size="12" fill="var(--dim)" text-anchor="end">80</text>
+<line x1="84" y1="84.0" x2="574" y2="84.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="74" y="88.0" font-size="12" fill="var(--dim)" text-anchor="end">100</text>
+<line x1="134.0" y1="400" x2="134.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="134.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">1</text>
+<line x1="182.0" y1="400" x2="182.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="182.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">2</text>
+<line x1="278.0" y1="400" x2="278.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="278.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">8</text>
+<line x1="374.0" y1="400" x2="374.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="374.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">32</text>
+<line x1="470.0" y1="400" x2="470.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="470.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">128</text>
+<line x1="84" y1="400" x2="574" y2="400" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="329" y="450" font-size="13" fill="var(--muted)" text-anchor="middle"><tspan class="mv">k</tspan> · sampled answers per problem (log scale)</text>
+<text x="34" y="242" font-size="13" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 34 242)">pass@k (%)</text>
+<path d="M134.0,268.9 L182.0,215.3 L278.0,148.6 L374.0,114.0 L470.0,102.6" fill="none" stroke="var(--mid)" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="134.0" cy="268.9" r="5" fill="var(--mid)"/>
+<circle cx="182.0" cy="215.3" r="5" fill="var(--mid)"/>
+<circle cx="278.0" cy="148.6" r="5" fill="var(--mid)"/>
+<circle cx="374.0" cy="114.0" r="5" fill="var(--mid)"/>
+<circle cx="470.0" cy="102.6" r="5" fill="var(--mid)"/>
+<text x="134.0" y="291.9" font-size="14" fill="var(--muted)" text-anchor="middle">53.20</text>
+<text x="470.0" y="125.6" font-size="14" fill="var(--muted)" text-anchor="middle">95.29</text>
+<path d="M134.0,156.1 L182.0,129.4 L278.0,100.8 L374.0,90.2 L470.0,85.5" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="134.0" cy="156.1" r="6.5" fill="var(--accent)"/>
+<circle cx="182.0" cy="129.4" r="6.5" fill="var(--accent)"/>
+<circle cx="278.0" cy="100.8" r="6.5" fill="var(--accent)"/>
+<circle cx="374.0" cy="90.2" r="6.5" fill="var(--accent)"/>
+<circle cx="470.0" cy="85.5" r="6.5" fill="var(--accent)"/>
+<text x="134.0" y="142.1" font-size="15" font-weight="800" fill="var(--accent)" text-anchor="middle">81.75</text>
+<text x="470.0" y="71.5" font-size="15" font-weight="800" fill="var(--accent)" text-anchor="middle">99.62</text>
+<path d="M493.0,85.5 L500.0,85.5 L500.0,102.6 L493.0,102.6" fill="none" stroke="var(--accent)" stroke-width="2"/>
+<text x="510.0" y="103.1" font-size="26" font-weight="800" fill="var(--accent)">+4.3</text>
+<text x="939" y="58" font-size="18" font-weight="700" fill="var(--ink)" text-anchor="middle">Qwen7B · six math benchmarks</text>
+<line x1="694" y1="400.0" x2="1184" y2="400.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="684" y="404.0" font-size="12" fill="var(--dim)" text-anchor="end">20</text>
+<line x1="694" y1="321.0" x2="1184" y2="321.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="684" y="325.0" font-size="12" fill="var(--dim)" text-anchor="end">40</text>
+<line x1="694" y1="242.0" x2="1184" y2="242.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="684" y="246.0" font-size="12" fill="var(--dim)" text-anchor="end">60</text>
+<line x1="694" y1="163.0" x2="1184" y2="163.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="684" y="167.0" font-size="12" fill="var(--dim)" text-anchor="end">80</text>
+<line x1="694" y1="84.0" x2="1184" y2="84.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="684" y="88.0" font-size="12" fill="var(--dim)" text-anchor="end">100</text>
+<line x1="744.0" y1="400" x2="744.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="744.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">1</text>
+<line x1="792.0" y1="400" x2="792.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="792.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">2</text>
+<line x1="888.0" y1="400" x2="888.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="888.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">8</text>
+<line x1="984.0" y1="400" x2="984.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="984.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">32</text>
+<line x1="1080.0" y1="400" x2="1080.0" y2="406" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="1080.0" y="422" font-size="12" fill="var(--dim)" text-anchor="middle">128</text>
+<line x1="694" y1="400" x2="1184" y2="400" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="939" y="450" font-size="13" fill="var(--muted)" text-anchor="middle"><tspan class="mv">k</tspan> · sampled answers per problem (log scale)</text>
+<path d="M744.0,371.0 L792.0,325.9 L888.0,257.1 L984.0,217.3 L1080.0,186.7" fill="none" stroke="var(--mid)" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="744.0" cy="371.0" r="5" fill="var(--mid)"/>
+<circle cx="792.0" cy="325.9" r="5" fill="var(--mid)"/>
+<circle cx="888.0" cy="257.1" r="5" fill="var(--mid)"/>
+<circle cx="984.0" cy="217.3" r="5" fill="var(--mid)"/>
+<circle cx="1080.0" cy="186.7" r="5" fill="var(--mid)"/>
+<text x="744.0" y="394.0" font-size="14" fill="var(--muted)" text-anchor="middle">27.35</text>
+<text x="1080.0" y="209.7" font-size="14" fill="var(--muted)" text-anchor="middle">74.01</text>
+<path d="M744.0,283.9 L792.0,268.8 L888.0,223.7 L984.0,189.7 L1080.0,162.7" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="744.0" cy="283.9" r="6.5" fill="var(--accent)"/>
+<circle cx="792.0" cy="268.8" r="6.5" fill="var(--accent)"/>
+<circle cx="888.0" cy="223.7" r="6.5" fill="var(--accent)"/>
+<circle cx="984.0" cy="189.7" r="6.5" fill="var(--accent)"/>
+<circle cx="1080.0" cy="162.7" r="6.5" fill="var(--accent)"/>
+<text x="744.0" y="269.9" font-size="15" font-weight="800" fill="var(--accent)" text-anchor="middle">49.39</text>
+<text x="1080.0" y="148.7" font-size="15" font-weight="800" fill="var(--accent)" text-anchor="middle">80.08</text>
+<path d="M1103.0,162.7 L1110.0,162.7 L1110.0,186.7 L1103.0,186.7" fill="none" stroke="var(--accent)" stroke-width="2"/>
+<text x="1120.0" y="183.7" font-size="26" font-weight="800" fill="var(--accent)">+6.1</text>
+</svg>
+</div>
+<p class="take">The gain remains at <i class="mv">k</i> = 128 · <b class="on">problems the base model never solves</b></p>
+  </div>
+  <div class="srcl">Lu et al., NeurIPS 2026 · Table 3</div>
+  <div class="foot">25 / 27</div>
+</div>
+</body></html>

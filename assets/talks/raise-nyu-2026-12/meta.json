@@ -1,0 +1,32 @@
+{
+ "slides": 27,
+ "html": [
+  "00_cover.html",
+  "01_framing.html",
+  "02_divider.html",
+  "03_task.html",
+  "04_setting.html",
+  "05_realq.html",
+  "06_whytree.html",
+  "07_hier.html",
+  "08_bottleneck.html",
+  "09_divider.html",
+  "10_idea1.html",
+  "11_idea2.html",
+  "12_overview.html",
+  "13_tree.html",
+  "14_witness.html",
+  "15_vectors.html",
+  "16_loop.html",
+  "17_plan.html",
+  "18_map.html",
+  "19_certify.html",
+  "20_episode.html",
+  "21_divider.html",
+  "22_setup.html",
+  "23_accuracy.html",
+  "24_cost.html",
+  "25_ablation.html",
+  "26_behavior.html"
+ ]
+}

@@ -77,40 +77,24 @@
   .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
 </style></head>
 <body>
-<!-- notes:
-09 의 세 아이디어를 뼈대 그림 하나로. 예시 없이 구조만.
-① 위 축: 저장 수명이 다른 세 계층(분 단위 최근 턴 / 며칠~몇 주 반복 토픽 / 몇 달 사용자 정체성).
-STM = 고정 길이 7 큐, 원소는 page {Q, R, T, chain meta}. MTM = ② 토픽 폴더: 한 토픽의 page 들 + LLM 요약 + 키워드 + heat. LPM = 사용자/에이전트 페르소나(프로필·지식베이스·90차원 traits).
-흐름: 큐가 차면 가장 오래된 page 가 넘쳐 match score 로 폴더를 고름 → ③ heat 가 τ 를 넘는 폴더는 승격되어 LLM 이 사실·성향을 추출, 가장 차가운 폴더는 삭제.
-아래 띠 = 인터페이스: 매 턴 query → 세 계층에서 retrieve → 프롬프트 하나 → LLM → 답 → 이 턴이 새 page 로 STM 에 기록.
-다음 슬라이드부터 이 그림을 왼쪽에서 오른쪽으로 걷는다. 제목 밑 띠가 "지금 보는 부분"을 앰버로 표시.
--->
 <div class="slide">
   <h1>Structure of MemoryOS</h1>
   <div class="body">
-    <!-- optional: one image/diagram (inline <svg>) -->
-    <!-- then bullets (keyword phrases):
-    <ul>
-      <li><b>keyword</b> · short phrase</li>
-      <li>another phrase</li>
-    </ul> -->
-
+        
 <svg viewBox="0 0 1200 540">
   <defs>
     <marker id="s10" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa7c5"/></marker>
     <marker id="s10a" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffc06b"/></marker>
     <marker id="s10r" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ff7b72"/></marker>
   </defs>
-  <!-- ① lifetime axis -->
-  <line x1="60" y1="30" x2="985" y2="30" stroke="#5a6a8a" stroke-width="1.5" marker-end="url(#s10)"/>
+    <line x1="60" y1="30" x2="985" y2="30" stroke="#5a6a8a" stroke-width="1.5" marker-end="url(#s10)"/>
   <circle cx="72" cy="30" r="9" fill="#ffc06b"/><text x="72" y="34" font-size="11" font-weight="800" fill="#0a0e1a" text-anchor="middle">①</text>
   <text x="90" y="34" font-size="12" fill="#9aa7c5">lifetime of what is stored</text>
   <text x="185" y="52" font-size="11.5" fill="#7cc4ff" text-anchor="middle">this conversation · minutes</text>
   <text x="525" y="52" font-size="11.5" fill="#c084fc" text-anchor="middle">recurring topics · days to weeks</text>
   <text x="865" y="52" font-size="11.5" fill="#7ee787" text-anchor="middle">who the user is · months</text>
 
-  <!-- STM -->
-  <rect x="60" y="64" width="250" height="270" rx="12" fill="#10233a" stroke="#7cc4ff" stroke-width="2"/>
+    <rect x="60" y="64" width="250" height="270" rx="12" fill="#10233a" stroke="#7cc4ff" stroke-width="2"/>
   <text x="185" y="88" font-size="15" font-weight="800" fill="#7cc4ff" text-anchor="middle">STM · short-term</text>
   <text x="185" y="106" font-size="11.5" fill="#9aa7c5" text-anchor="middle">recent turns, kept verbatim</text>
   <g fill="#0f1525" stroke="#3a4a6a">
@@ -124,8 +108,7 @@ STM = 고정 길이 7 큐, 원소는 page {Q, R, T, chain meta}. MTM = ② 토�
   <text x="185" y="300" font-size="11.5" fill="#9aa7c5" text-anchor="middle">one user turn + the reply + time</text>
   <text x="185" y="322" font-size="11" fill="#5a6a8a" text-anchor="middle">a queue of fixed length (7) · FIFO</text>
 
-  <!-- MTM -->
-  <rect x="400" y="64" width="250" height="270" rx="12" fill="#1d1630" stroke="#c084fc" stroke-width="2"/>
+    <rect x="400" y="64" width="250" height="270" rx="12" fill="#1d1630" stroke="#c084fc" stroke-width="2"/>
   <text x="525" y="88" font-size="15" font-weight="800" fill="#c084fc" text-anchor="middle">MTM · mid-term</text>
   <text x="525" y="106" font-size="11.5" fill="#9aa7c5" text-anchor="middle">pages grouped into topic folders</text>
   <circle cx="418" cy="124" r="9" fill="#ffc06b"/><text x="418" y="128" font-size="11" font-weight="800" fill="#0a0e1a" text-anchor="middle">②</text>
@@ -148,8 +131,7 @@ STM = 고정 길이 7 큐, 원소는 page {Q, R, T, chain meta}. MTM = ② 토�
   <text x="525" y="300" font-size="11.5" fill="#9aa7c5" text-anchor="middle">heat = visits + size + recency</text>
   <text x="525" y="322" font-size="11" fill="#5a6a8a" text-anchor="middle">up to 2000 folders</text>
 
-  <!-- LPM -->
-  <rect x="740" y="64" width="250" height="270" rx="12" fill="#0f2a1c" stroke="#7ee787" stroke-width="2"/>
+    <rect x="740" y="64" width="250" height="270" rx="12" fill="#0f2a1c" stroke="#7ee787" stroke-width="2"/>
   <text x="865" y="88" font-size="15" font-weight="800" fill="#7ee787" text-anchor="middle">LPM · long-term persona</text>
   <text x="865" y="106" font-size="11.5" fill="#9aa7c5" text-anchor="middle">distilled facts and preferences</text>
   <rect x="768" y="118" width="194" height="92" rx="8" fill="#161f35" stroke="#7ee787"/>
@@ -164,8 +146,7 @@ STM = 고정 길이 7 큐, 원소는 page {Q, R, T, chain meta}. MTM = ② 토�
   <text x="865" y="300" font-size="11.5" fill="#9aa7c5" text-anchor="middle">written by an LLM from hot folders</text>
   <text x="865" y="322" font-size="11" fill="#5a6a8a" text-anchor="middle">facts and traits · queues of 100</text>
 
-  <!-- flows between tiers -->
-  <line x1="312" y1="190" x2="396" y2="190" stroke="#ffc06b" stroke-width="2" marker-end="url(#s10a)"/>
+    <line x1="312" y1="190" x2="396" y2="190" stroke="#ffc06b" stroke-width="2" marker-end="url(#s10a)"/>
   <text x="355" y="178" font-size="10.5" fill="#ffc06b" text-anchor="middle">queue full →</text>
   <text x="355" y="206" font-size="10" fill="#9aa7c5" text-anchor="middle">oldest page spills;</text>
   <text x="355" y="219" font-size="10" fill="#9aa7c5" text-anchor="middle">match score picks</text>
@@ -180,8 +161,7 @@ STM = 고정 길이 7 큐, 원소는 page {Q, R, T, chain meta}. MTM = ② 토�
   <circle cx="548" cy="356" r="9" fill="#ffc06b"/><text x="548" y="360" font-size="11" font-weight="800" fill="#0a0e1a" text-anchor="middle">③</text>
   <text x="562" y="360" font-size="10.5" fill="#ff7b72">coldest folder evicted when full</text>
 
-  <!-- interface: one turn -->
-  <text x="60" y="404" font-size="12" font-weight="700" fill="#9aa7c5">interface · every turn</text>
+    <text x="60" y="404" font-size="12" font-weight="700" fill="#9aa7c5">interface · every turn</text>
   <rect x="60" y="414" width="90" height="46" rx="9" fill="#2b2413" stroke="#ffc06b"/><text x="105" y="441" font-size="12" font-weight="700" fill="#ffc06b" text-anchor="middle">query</text>
   <line x1="152" y1="437" x2="176" y2="437" stroke="#9aa7c5" stroke-width="1.6" marker-end="url(#s10)"/>
   <rect x="180" y="414" width="300" height="46" rx="9" fill="#161f35" stroke="#2a3a58"/>
@@ -200,8 +180,7 @@ STM = 고정 길이 7 큐, 원소는 page {Q, R, T, chain meta}. MTM = ② 토�
   <path d="M922,414 L922,392 L1000,392 L1000,46 L995,46" fill="none" stroke="#7cc4ff" stroke-width="1.2" stroke-dasharray="4 3" opacity=".6"/>
   <text x="640" y="490" font-size="11" fill="#5a6a8a" text-anchor="middle">everything above runs between the user's message and the reply; the LLM is called for the answer and for the summaries and extractions inside the tiers</text>
 
-  <!-- legend of the three ideas -->
-  <rect x="1010" y="64" width="180" height="270" rx="12" fill="#161f35" stroke="#2a3a58"/>
+    <rect x="1010" y="64" width="180" height="270" rx="12" fill="#161f35" stroke="#2a3a58"/>
   <text x="1100" y="88" font-size="12" font-weight="700" fill="#9aa7c5" text-anchor="middle">the three ideas</text>
   <circle cx="1030" cy="118" r="9" fill="#ffc06b"/><text x="1030" y="122" font-size="11" font-weight="800" fill="#0a0e1a" text-anchor="middle">①</text><text x="1046" y="114" font-size="11.5" fill="#eef3fb">three memory tiers</text><text x="1046" y="129" font-size="11.5" fill="#eef3fb">by lifetime</text>
   <circle cx="1030" cy="172" r="9" fill="#ffc06b"/><text x="1030" y="176" font-size="11" font-weight="800" fill="#0a0e1a" text-anchor="middle">②</text><text x="1046" y="168" font-size="11.5" fill="#eef3fb">topic folders of</text><text x="1046" y="183" font-size="11.5" fill="#eef3fb">dialogue pages</text>

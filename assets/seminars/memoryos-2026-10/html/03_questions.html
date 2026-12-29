@@ -77,24 +77,12 @@
   .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
 </style></head>
 <body>
-<!-- notes:
-벤치마크가 묻는 것. LoCoMo: 한 대화가 평균 300턴·9K 토큰, 여러 세션이 몇 주 간격, 질문은 대화가 다 끝난 뒤. F1·BLEU-1 로 채점.
-네 유형을 러닝 예시 위에 얹었다: 단일 홉(페이지 하나), 다중 홉(페이지 둘을 이어야), 시간(페이지 + 타임스탬프), 오픈 도메인(페이지 + 바깥 지식·취향).
-GVD 는 15명 가상 사용자 × 10일 대화, LLM 심판(DeepSeek-R1)이 검색 정확도·정답성·일관성을 채점.
--->
 <div class="slide">
   <h1>Question Types in Long-Term Conversation Benchmarks</h1>
   <div class="body">
-    <!-- optional: one image/diagram (inline <svg>) -->
-    <!-- then bullets (keyword phrases):
-    <ul>
-      <li><b>keyword</b> · short phrase</li>
-      <li>another phrase</li>
-    </ul> -->
-
+        
 <svg viewBox="0 0 1200 480">
-  <!-- LoCoMo scale strip -->
-  <rect x="0" y="0" width="1200" height="84" rx="12" fill="#161f35" stroke="#2a3a58"/>
+    <rect x="0" y="0" width="1200" height="84" rx="12" fill="#161f35" stroke="#2a3a58"/>
   <text x="18" y="30" fill="#ffc06b" font-size="15" font-weight="800">LoCoMo</text>
   <text x="18" y="54" fill="#9aa7c5" font-size="12.5">≈ 300 turns</text>
   <text x="18" y="72" fill="#9aa7c5" font-size="12.5">≈ 9K tokens / conversation</text>
@@ -109,8 +97,7 @@ GVD 는 15명 가상 사용자 × 10일 대화, LLM 심판(DeepSeek-R1)이 검�
   <rect x="900" y="20" width="282" height="48" rx="8" fill="#2b2413" stroke="#ffc06b"/>
   <text x="1041" y="40" fill="#ffc06b" font-size="12.5" font-weight="700" text-anchor="middle">questions asked after the whole conversation</text>
   <text x="1041" y="58" fill="#9aa7c5" font-size="11.5" text-anchor="middle">scored by F1 and BLEU-1 against a gold answer</text>
-  <!-- GVD strip -->
-  <rect x="0" y="98" width="1200" height="48" rx="12" fill="#161f35" stroke="#2a3a58"/>
+    <rect x="0" y="98" width="1200" height="48" rx="12" fill="#161f35" stroke="#2a3a58"/>
   <text x="18" y="128" fill="#7cc4ff" font-size="15" font-weight="800">GVD</text>
   <text x="90" y="128" fill="#9aa7c5" font-size="12.5">15 virtual users × 10 days · at least two topics per day · an LLM judge scores retrieval accuracy, correctness, coherence</text>
 

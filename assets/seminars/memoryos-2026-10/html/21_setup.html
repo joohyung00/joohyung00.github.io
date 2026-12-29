@@ -77,22 +77,10 @@
   .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
 </style></head>
 <body>
-<!-- notes:
-실험 설정 한 표. 데이터셋 둘: GVD(가상 사용자 15명 × 10일, 쉬운 편)와 LoCoMo(300턴·9K 토큰, 4유형 질문, 어려운 편).
-GVD 는 DeepSeek-R1 이 채점(정확도 0/1, 정답성·일관성 0/0.5/1), LoCoMo 는 F1·BLEU-1.
-베이스라인 4개. A-Mem 은 원 논문 보고치와 같은 환경 재구현(A-Mem*) 둘 다 표기.
-MemoryOS 하이퍼: STM 7, 폴더 2000, 큐 100, τ=5, θ=0.6, 가중치 전부 1, μ=1e7 초. 검색은 폴더 5개 → 페이지 5/10개, 페르소나 10개.
--->
 <div class="slide">
   <h1>Experimental Setup</h1>
   <div class="body">
-    <!-- optional: one image/diagram (inline <svg>) -->
-    <!-- then bullets (keyword phrases):
-    <ul>
-      <li><b>keyword</b> · short phrase</li>
-      <li>another phrase</li>
-    </ul> -->
-
+        
 <table style="font-size:1.45cqw">
   <tr><th style="width:15cqw"></th><th style="width:36cqw">GVD</th><th>LoCoMo</th></tr>
   <tr><td><b>conversations</b></td><td>15 virtual users × 10 days · ≥ 2 topics per day · simulated user–assistant dialogues</td><td>≈ 300 turns · ≈ 9K tokens per conversation · questions in 4 types: <span class="accent">single-hop · multi-hop · temporal · open-domain</span></td></tr>

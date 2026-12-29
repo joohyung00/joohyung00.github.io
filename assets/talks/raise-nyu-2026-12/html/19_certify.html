@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>raise — Certify: Evidence from Read Nodes Only</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0f1525; --panel:#161f35; --panel2:#1b2640;
+    --ink:#eef3fb; --muted:#9aa7c5; --dim:#5a6a8a;
+    --accent:#7cc4ff; --amber:#ffc06b; --ok:#7ee787; --warn:#ff7b72;
+    --purple:#c084fc; --pink:#ff8fd8; --edge:#2a3a58; --code-bg:#050810;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(ellipse at top,var(--bg2) 0%,var(--bg) 60%) fixed,var(--bg);
+    display:grid; place-items:center; min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,sans-serif;
+    color:var(--ink);
+  }
+  .slide{
+    width:min(100vw,177.78vh); aspect-ratio:16/9;
+    container-type:size; position:relative; overflow:hidden;
+    background:linear-gradient(160deg,#0c1222 0%,#0a0e1a 100%);
+    border:1px solid var(--edge);
+    display:flex; flex-direction:column; padding:5.6cqw 6cqw 5cqw;
+  }
+  /* ---- header ---- */
+  h1{ margin:0; font-weight:800; letter-spacing:-.05cqw; font-size:3.6cqw; line-height:1.08; padding-bottom:1.4cqw; border-bottom:1px solid var(--edge); }
+  /* .grad stays available for the cover only; slide titles are plain formal text. */
+  h1 .grad{ background:linear-gradient(135deg,var(--accent),var(--purple),var(--pink)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  /* ---- body ---- */
+  .body{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:1.4cqw; }
+  /* .lead: legacy only (pre-260916 decks). New slides carry no lead/subtitle line. */
+  .lead{ color:var(--muted); font-size:2.0cqw; margin:0; line-height:1.45; }
+  p,li{ font-size:2.0cqw; line-height:1.45; margin:.4cqw 0; }
+  /* ---- bullets: the default body form — keyword phrases, not sentences ---- */
+  ul{ margin:0; padding-left:2.4cqw; list-style:none; }
+  ul li{ position:relative; margin:.7cqw 0; }
+  ul li::before{ content:"–"; position:absolute; left:-2.2cqw; color:var(--purple); font-weight:700; }
+  ul ul{ margin:.3cqw 0; }
+  ul ul li{ font-size:1.7cqw; color:var(--muted); }
+  ul ul li::before{ content:"·"; color:var(--dim); }
+  .small{ font-size:1.55cqw; color:var(--muted); }
+  b,strong{ color:#fff; }
+  .accent{color:var(--accent);} .ok{color:var(--ok);} .warn{color:var(--warn);}
+  .amber{color:var(--amber);} .purple{color:var(--purple);} .pink{color:var(--pink);} .dim{color:var(--dim);}
+  .math{ font-family:"Cambria Math",Georgia,"Times New Roman",serif; }
+  .slot{ font-family:"Cambria Math",Georgia,serif; color:var(--pink); }
+  code{ font-family:ui-monospace,"JetBrains Mono",monospace; background:var(--panel); color:var(--amber); padding:.1cqw .6cqw; border-radius:.5cqw; border:1px solid var(--edge); font-size:.85em; }
+  /* ---- common components (use as needed; delete unused is fine) ---- */
+  .card{ background:var(--panel); border:1px solid var(--edge); border-radius:1.1cqw; padding:1.4cqw 1.7cqw; }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:1.6cqw; }
+  .three{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.4cqw; }
+  table{ width:100%; border-collapse:collapse; font-size:1.65cqw; }
+  th,td{ border:1px solid var(--edge); padding:.7cqw 1cqw; text-align:left; vertical-align:middle; }
+  th{ background:var(--bg2); color:var(--accent); font-weight:700; }
+  .num{ text-align:right; font-family:ui-monospace,monospace; }
+  .chip{ display:inline-block; padding:.35cqw 1.1cqw; border-radius:5cqw; font-size:1.4cqw; font-weight:700; border:1px solid var(--accent); color:var(--accent); background:rgba(124,196,255,.12); }
+  .chip.ok{ border-color:var(--ok); color:var(--ok); background:rgba(126,231,135,.12); }
+  .chip.warn{ border-color:var(--warn); color:var(--warn); background:rgba(255,123,114,.12); }
+  .note{ background:rgba(124,196,255,.07); border-left:.4cqw solid var(--accent); padding:1cqw 1.5cqw; border-radius:0 .8cqw .8cqw 0; font-size:1.7cqw; }
+  .callout{ background:linear-gradient(135deg,rgba(192,132,252,.10),rgba(124,196,255,.06)); border:1px solid var(--purple); border-radius:1.1cqw; padding:1.3cqw 1.7cqw; font-size:1.9cqw; }
+  svg{ width:100%; height:auto; display:block; }
+  /* ---- footer: page number only ---- */
+  .foot{ position:absolute; right:6cqw; bottom:2.6cqw; font-size:1.3cqw; color:var(--dim); font-family:ui-monospace,monospace; }
+</style><style>
+  .mapstrip{ margin:-.5cqw 0 .5cqw; }
+  .mapstrip svg{ width:100%; display:block; }
+  .body > svg{ width:100% !important; max-height:100%; }   /* 10/29: no bullets, so the figure takes the whole body width; .body centres it vertically */
+  .st{ opacity:.1; transition:opacity .3s; }
+  .st.shown{ opacity:1; }
+  .slide.anim{ cursor:pointer; }
+  .ctrl{ position:absolute; left:6cqw; bottom:2.2cqw; display:flex; gap:.8cqw; align-items:center; font-family:ui-monospace,monospace; font-size:1.25cqw; color:var(--dim); }
+  .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
+</style></head>
+<body>
+<div class="slide anim">
+  <h1>Certify: Evidence from Read Nodes Only</h1>
+  <div class="body">
+        <div class="mapstrip"><svg viewBox="0 0 1200 44"><defs><marker id="mp_on" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#ffc06b"/></marker><marker id="mp_off" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#3f4d6b"/></marker></defs><line x1="691" y1="4" x2="691" y2="40" stroke="#2a3a58"/><rect x="0" y="3" width="150" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="75.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">(1) component tree</text><text x="75.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">sections · pages · components</text><line x1="153" y1="22" x2="166" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="172" y="3" width="150" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="247.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">(2) summaries</text><text x="247.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">one per internal node</text><line x1="325" y1="22" x2="338" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="344" y="3" width="160" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="424.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">(3) loss witnesses</text><text x="424.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">Loss Ledger · on edges</text><line x1="507" y1="22" x2="520" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="526" y="3" width="140" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="596.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">(4) vector stores</text><text x="596.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">summary · leaf · loss</text><rect x="716" y="3" width="150" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="791.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">goal</text><text x="791.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">Plan · Oblige</text><line x1="869" y1="22" x2="882" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="888" y="3" width="170" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="973.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">map</text><text x="973.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">Search · Descend · Read · Record</text><line x1="1061" y1="22" x2="1074" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="1080" y="3" width="120" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="1140.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">evidence</text><text x="1140.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">Certify · Answer</text></svg></div><svg viewBox="0 -12 1200 330" style="width:94%;display:block;margin:0 auto;"><defs><marker id="ce_ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7ee787"/></marker></defs><rect x="0" y="0" width="640" height="304" rx="12" fill="#161f35" stroke="#7ee787" stroke-width="1.5"/><text x="16" y="26" font-size="15" font-weight="800" fill="#7ee787">state · evidence G<tspan baseline-shift="sub" font-size="9">t</tspan></text><text x="720" y="26" font-size="15" font-weight="800" fill="#7ee787">actions · change G<tspan baseline-shift="sub" font-size="9">t</tspan></text><g class="st" data-s="1"><text x="16" y="56" font-size="12.5" font-weight="700" fill="#9aa7c5">certified facts · each bound to a field and to a read node</text><rect x="16" y="66" width="608" height="118" rx="9" fill="#121a2e" stroke="#7ee787" stroke-width="1.2"/><text x="32" y="88" font-size="11" fill="#5a6a8a">field</text><text x="180" y="88" font-size="11" fill="#5a6a8a">fact</text><text x="440" y="88" font-size="11" fill="#5a6a8a">source · read</text><line x1="28" y1="94" x2="612" y2="94" stroke="#2a3a58"/><text x="32" y="116" font-size="13" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">college</text><text x="180" y="116" font-size="13" fill="#7ee787">Science</text><text x="440" y="116" font-size="12.5" fill="#9aa7c5">Table 7</text><text x="32" y="140" font-size="13" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">change</text><text x="180" y="140" font-size="13" fill="#7ee787">down (−4%)</text><text x="440" y="140" font-size="12.5" fill="#9aa7c5">Table 7</text><text x="32" y="164" font-size="13" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">year</text><text x="180" y="164" font-size="13" fill="#7ee787">2023</text><text x="440" y="164" font-size="12.5" fill="#9aa7c5">Paragraph 1</text></g><g class="st" data-s="2"><line x1="16" y1="200" x2="624" y2="200" stroke="#2a3a58" stroke-dasharray="4 4"/><text x="16" y="216" font-size="12.5" font-weight="700" fill="#9aa7c5">answer · grounded when every field is certified</text><rect x="16" y="226" width="608" height="56" rx="9" fill="#10261a" stroke="#7ee787" stroke-width="1.4"/><text x="32" y="262" font-size="22" font-weight="800" fill="#7ee787">Science</text></g><g class="st" data-s="1"><rect x="720" y="66" width="480" height="100" rx="12" fill="#121a2e" stroke="#7ee787" stroke-width="1.4"/><text x="738" y="96" font-size="16.5" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Certify</text><text x="738" y="118" font-size="12.5" fill="#9aa7c5">bind a fact to a field of the answer</text><text x="738" y="148" font-size="11" fill="#5a6a8a">on the example</text><rect x="832" y="134" width="130" height="20" rx="10" fill="#161f35" stroke="#ff7b72" stroke-width="1"/><text x="897.0" y="148" font-size="11" fill="#ff7b72" text-anchor="middle">✗ Science · a summary</text><rect x="970" y="134" width="69" height="20" rx="10" fill="#161f35" stroke="#ff7b72" stroke-width="1"/><text x="1004.5" y="148" font-size="11" fill="#ff7b72" text-anchor="middle">✗ a witness</text><rect x="1047" y="134" width="99" height="20" rx="10" fill="#161f35" stroke="#7ee787" stroke-width="1"/><text x="1096.5" y="148" font-size="11" fill="#7ee787" text-anchor="middle">✓ Table 7 · read</text><line x1="718" y1="116" x2="642" y2="116" stroke="#7ee787" stroke-width="1.6" marker-end="url(#ce_ar)"/></g><g class="st" data-s="2"><rect x="720" y="206" width="480" height="100" rx="12" fill="#121a2e" stroke="#7ee787" stroke-width="1.4"/><text x="738" y="236" font-size="16.5" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Answer</text><text x="738" y="258" font-size="12.5" fill="#9aa7c5">end the episode with the answer</text><text x="738" y="288" font-size="11" fill="#5a6a8a">on the example</text><rect x="832" y="274" width="106" height="20" rx="10" fill="#161f35" stroke="#ff7b72" stroke-width="1"/><text x="885.0" y="288" font-size="11" fill="#ff7b72" text-anchor="middle">✗ year still open</text><rect x="946" y="274" width="130" height="20" rx="10" fill="#161f35" stroke="#7ee787" stroke-width="1"/><text x="1011.0" y="288" font-size="11" fill="#7ee787" text-anchor="middle">✓ all three certified</text><line x1="718" y1="256" x2="642" y2="256" stroke="#7ee787" stroke-width="1.6" marker-end="url(#ce_ar)"/></g></svg>
+  </div>
+<div class="ctrl"><button id="prev">◂</button><span id="ind"></span><button id="next">▸</button></div>
+  <div class="foot">19 / 26</div>
+</div>
+<script>
+(function(){
+  const els=[...document.querySelectorAll('.st')]; const N=Math.max(...els.map(e=>+e.dataset.s))+1;
+  let cur = location.search.includes('all') ? N-1 : 0;
+  const ind=document.getElementById('ind');
+  function render(){ els.forEach(e=>e.classList.toggle('shown', +e.dataset.s<=cur)); if(ind) ind.textContent='step '+cur+' / '+(N-1); }
+  function go(d){ cur=Math.max(0,Math.min(N-1,cur+d)); render(); }
+  const nx=document.getElementById('next'), pv=document.getElementById('prev');
+  if(nx) nx.onclick=e=>{e.stopPropagation();go(1);}; if(pv) pv.onclick=e=>{e.stopPropagation();go(-1);};
+  document.querySelector('.slide').addEventListener('click',()=>go(1));
+  document.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(1);} else if(e.key==='ArrowLeft'){e.preventDefault();go(-1);} });
+  render();
+})();
+</script>
+</body></html>

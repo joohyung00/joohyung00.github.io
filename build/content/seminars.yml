@@ -2,6 +2,14 @@
 #   python build/talks_import.py <key> --slides deck.pptx|deck.pdf --into assets/seminars
 # `pubs` = my papers the deck is about (keys in publications.yml); `paper` = the paper read (for paper readings);
 # `extra` = a second paper summarised at the start of the same session. The slide count comes from meta.json.
+- key: deletion-tuning-2026-12
+  title: "The Surprising Effectiveness of Deleting Weights in LLM Post-Training"
+  kind: Paper reading
+  venue: AI+Systems seminar
+  where: POSTECH
+  date: "2026.12.29"
+  paper: {authors: "Lu et al.", venue: "NeurIPS 2026", url: "https://arxiv.org/abs/2611.10866"}
+  summary: "Can a pretrained LLM learn a new task only by choosing which weights to set to zero? How Deletion Tuning learns the mask (target modules, initialization, relaxation, the bitmap adapter), then its results against full fine-tuning on accuracy and adapter size. HTML deck."
 - key: memoryos-2026-10
   title: "Memory OS of AI Agent"
   kind: Paper reading

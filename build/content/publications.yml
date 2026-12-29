@@ -1,10 +1,25 @@
 # Newest first. `authors` as a plain string; profile.me is bolded automatically.
-# links: ordered mapping label -> url. thumb/figure are repo-relative paths.
+# links: ordered mapping label -> url. figure is a repo-relative path;
+# thumb is a prefix: <thumb>_light.webp and <thumb>_dark.webp (transparent, shown by the page's light/dark mode).
+# selected: false keeps a paper out of the home page's "Selected Publications" (it stays usable by talks/seminars).
+- key: raise
+  venue: ICLR 2027
+  title: "RAISE: Loss-Aware, Direction-Free Retrieval over Hierarchical Documents"
+  authors: "Yun, J., Lee, D., Ren, M., Han, W."
+  thumb: assets/img/pubs/raise_thumb
+  figure: assets/img/pubs/raise_fig.png
+  links:                      # add arXiv / OpenReview / Code after the camera-ready
+    Slides: talks/raise-nyu-2026-12/
+  summary: >-
+    Tree-based retrievers let an agent navigate a document through summaries, but a summary drops details before any
+    query is known. RAISE records what each summary omitted as loss witnesses on the tree's edges, so a query can match
+    an omitted fact directly and the agent can judge a branch before opening it. It achieves the best average accuracy
+    on eight multimodal document QA benchmarks.
 - key: fif
   venue: ICML 2026
   title: "Failure is Feedback: History-Aware Backtracking for Agentic Traversal in Multimodal Graphs"
   authors: "Yun, J., Lee, D., Han, W."
-  thumb: assets/img/pubs/fif_thumb.jpg
+  thumb: assets/img/pubs/fif_thumb
   figure: assets/img/pubs/fif_fig.png
   links:
     Project: https://failureisfeedback.github.io/
@@ -20,7 +35,7 @@
   venue: EMNLP 2025
   title: "LILaC: Late Interacting in Layered Component Graph for Open-domain Multimodal Multihop Retrieval"
   authors: "Yun, J., Lee, D., Han, W."
-  thumb: assets/img/pubs/lilac_thumb.jpg
+  thumb: assets/img/pubs/lilac_thumb
   figure: assets/img/pubs/lilac_fig.png
   links:
     Paper: https://aclanthology.org/2025.emnlp-main.1037/
@@ -35,7 +50,7 @@
   venue: ACL 2025
   title: "HELIOS: Harmonizing Early Fusion, Late Fusion, and LLM Reasoning for Multi-Granular Table-Text Retrieval"
   authors: "Park, S., Yun, J., Lee, J., Han, W."
-  thumb: assets/img/pubs/helios_thumb.jpg
+  thumb: assets/img/pubs/helios_thumb
   figure: assets/img/pubs/helios_fig.png
   links:
     Paper: https://aclanthology.org/2025.acl-long.1559.pdf
@@ -49,7 +64,7 @@
   venue: PVLDB 2024
   title: "ReCG: Bottom-Up JSON Schema Discovery Using a Repetitive Cluster-and-Generalize Framework"
   authors: "Yun, J., Tak, B., Han, W."
-  thumb: assets/img/pubs/recg_thumb.jpg
+  thumb: assets/img/pubs/recg_thumb
   figure: assets/img/pubs/recg_fig.png
   links:
     Paper: https://dl.acm.org/doi/pdf/10.14778/3681954.3682019
@@ -61,10 +76,11 @@
     ReCG works bottom-up, clustering leaf patterns and generalizing upward under a minimum-description-length objective,
     improving schema accuracy by up to 47% while running faster than prior methods.
 - key: kddcup
+  selected: false
   venue: KDD Cup 2024 · RAG Workshop
   title: "KDD Cup Meta CRAG 2024 Technical Report: Three-Step Question-Answering Framework"
   authors: "Park, S., Seok, J., Lee, J., Yun, J., Lee, W."
-  thumb: assets/img/pubs/kddcup_thumb.jpg
+  thumb: assets/img/pubs/kddcup_thumb
   figure: assets/img/pubs/kddcup_fig.png
   links:
     Paper: https://openreview.net/pdf?id=G4Ei2QlKnv

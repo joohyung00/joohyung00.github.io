@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>deletion-tuning — Adapter as a Compressed Bitmap</title>
+<style>
+  :root{                                  /* dark (default): the lilac navy, violet and sky */
+    --bg:#0b1020; --surround:#05070e;
+    --ink:#f1f4fc; --text:#d3daec; --muted:#9aa7c5; --dim:#66759a;
+    --line:#3b4a70; --hair:#1e2946; --wash:#121a30; --box:#161f37; --mid:#46557a; --deep:#93a0bf;
+    --accent:#c084fc; --accent2:#7cc4ff; --c3:#ffc06b; --c4:#d34a9a; --c5:#4cf0c2; --alert:#ff7b72;
+    --part-bg:#161f37; --part-ink:#f1f4fc; --part-a:#c084fc; --part-b:#7cc4ff;
+  }
+  :root[data-mode="light"]{               /* light: white paper, navy ink, the same two hues deepened */
+    --bg:#ffffff; --surround:#e3e2ec;
+    --ink:#161a36; --text:#2a2f4c; --muted:#5c6382; --dim:#949ab4;
+    --line:#aaafc8; --hair:#e1e2ee; --wash:#f3f2fa; --box:#ffffff; --mid:#bcc0d5; --deep:#6c7290;
+    --accent:#7c3aed; --accent2:#10568c; --c3:#c17f21; --c4:#d470b5; --c5:#1c9273; --alert:#af2934;
+    --part-bg:#1b1f45; --part-ink:#ffffff; --part-a:#c084fc; --part-b:#7cc4ff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:var(--surround); display:grid; place-items:center; min-height:100vh;
+    font-family:Calibri,Carlito,"Segoe UI","Helvetica Neue","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    color:var(--text); -webkit-font-smoothing:antialiased;
+  }
+  .slide{
+    width:min(100vw,177.78vh); aspect-ratio:16/9;
+    container-type:size; position:relative; overflow:hidden; background:var(--bg);
+    display:flex; flex-direction:column; padding:4.2cqw 5.2cqw 5cqw;
+    font-size:2cqw; line-height:1.35; word-break:keep-all;
+  }
+  /* ---- title: plain text over a hairline; the short violet-to-sky stroke is the theme's one signature ---- */
+  h1{ margin:0 0 2cqw; padding-bottom:1.15cqw; font-size:3.2cqw; font-weight:700; color:var(--ink); line-height:1.15; letter-spacing:-.01em;
+      border-bottom:1px solid var(--hair); position:relative; }
+  h1::after{ content:""; position:absolute; left:0; bottom:-.16cqw; width:7.5cqw; height:.3cqw; border-radius:.3cqw;
+      background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .body{ flex:1; min-height:0; display:flex; flex-direction:column; gap:1.5cqw; }
+  p{ margin:0; }
+  b,strong{ font-weight:700; color:var(--ink); }
+  .muted{ color:var(--muted); } .dim{ color:var(--dim); }
+  /* ---- colour = identity: a hue class picks --c (and its wash --cw); every coloured mark below reads them ---- */
+  .on,.c1{ --c:var(--accent); } .on2,.c2{ --c:var(--accent2); } .c3{ --c:var(--c3); } .c4{ --c:var(--c4); } .c5,.ok{ --c:var(--c5); } .bad{ --c:var(--alert); }
+  :is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ --cw:color-mix(in srgb, var(--c) 17%, var(--bg)); color:var(--c); }
+  /* ---- the figure fills what is left under the title (no floating picture in a void) ---- */
+  .fig{ flex:1; min-height:0; }
+  .fig > svg{ width:100%; height:100%; display:block; }
+  svg text{ font-family:inherit; }
+  .cols{ flex:1; min-height:0; display:grid; grid-template-columns:var(--cols,3fr 2fr); gap:3.2cqw; align-items:stretch; }
+  .cols > *{ min-height:0; min-width:0; }
+  /* ---- one conclusion line (optional, not on every slide) ---- */
+  .take{ margin-top:auto; border-top:1px solid var(--hair); padding-top:1.1cqw; font-size:2.15cqw; color:var(--ink); }
+  .cap{ font-size:1.45cqw; color:var(--muted); }                       /* legend / basis line only */
+  ul{ margin:0; padding-left:1.7cqw; list-style:none; }
+  ul li{ position:relative; margin:.6cqw 0; }
+  ul li::before{ content:"•"; position:absolute; left:-1.5cqw; color:var(--accent); }
+  /* ---- SVG vocabulary: use these classes instead of hex colours ---- */
+  svg .bx{ fill:var(--box); stroke:var(--line); stroke-width:1.5; rx:7px; }     /* an ordinary box: thin line, barely rounded */
+  svg .bx.ctx{ fill:var(--wash); stroke:none; }                        /* context / container: a flat area */
+  svg .bx:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--cw); stroke:var(--c); stroke-width:2.5; }      /* a box that carries a hue */
+  svg .ar{ fill:none; stroke:var(--deep); stroke-width:1.6; marker-end:url(#ah); }
+  svg .ar:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ stroke:var(--c); stroke-width:2.4; }
+  svg .ah, svg .ah-on{ fill:context-stroke; }                          /* the arrowhead takes its line's colour */
+  svg .t{ fill:var(--ink); font-size:20px; }                           /* label */
+  svg .t.s{ fill:var(--muted); font-size:17px; }                       /* structural sub-label, legend */
+  svg .t.l{ font-size:24px; } svg .t.b{ font-weight:700; }
+  svg .t:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--c); font-weight:700; }
+  svg .t.m{ text-anchor:middle; } svg .t.e{ text-anchor:end; }
+  svg .ax{ stroke:var(--deep); stroke-width:1.5; fill:none; }          /* chart axis: left and bottom only */
+  svg .grid{ stroke:var(--hair); stroke-width:1; }
+  svg .ln{ fill:none; stroke-width:2.2; stroke:var(--deep); }          /* a series that is context */
+  svg .ln.ref{ stroke:var(--ink); } svg .ln.soft{ stroke:var(--dim); }
+  svg .ln:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ stroke:var(--c); stroke-width:2.8; }                /* a series with an identity */
+  svg .ln.on{ stroke-width:3.4; }                                      /* ours: a little heavier */
+  svg .ln.null{ stroke:var(--dim); stroke-width:1.6; stroke-dasharray:6 5; }
+  svg .f{ fill:var(--mid); } svg .f.deep{ fill:var(--deep); } svg .f.ink{ fill:var(--ink); }
+  svg .f:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--c); } svg .lo{ opacity:.42; }             /* lo: a lighter mark of the same thing (e.g. training vs dev) */
+  /* ---- table: rules above and below, no vertical lines, no filled header ---- */
+  table{ width:100%; border-collapse:collapse; font-size:1.95cqw; font-variant-numeric:tabular-nums; }
+  thead th{ text-align:left; font-weight:700; color:var(--ink); padding:.7cqw 1.2cqw; border-top:.2cqw solid var(--deep); border-bottom:.1cqw solid var(--deep); }
+  tbody td{ padding:.6cqw 1.2cqw; border-bottom:1px solid var(--hair); }
+  tbody tr:last-child td{ border-bottom:.2cqw solid var(--deep); }
+  th.n,td.n{ text-align:right; }
+  tbody tr.rule td{ border-top:.1cqw solid var(--deep); }              /* start of a new group of rows */
+  tbody tr:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad) td{ color:var(--c); font-weight:700; background:var(--cw); }       /* a row with an identity (ours: on) */
+  td.best{ font-weight:700; color:var(--ink); }
+  /* ---- verbatim excerpt: a real prompt, log line, question, answer ---- */
+  .excerpt{ font-family:"SF Mono",Menlo,Consolas,"Liberation Mono","DejaVu Sans Mono",monospace; font-size:1.5cqw; line-height:1.5; white-space:pre-wrap;
+            background:var(--wash); border-left:.3cqw solid var(--line); border-radius:0 .5cqw .5cqw 0; padding:1.2cqw 1.6cqw; }
+  .excerpt, .excerpt:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ color:var(--text); }
+  .excerpt:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ border-left-color:var(--c); }                      /* whose excerpt it is */
+  .excerpt mark{ background:var(--cw, color-mix(in srgb, var(--accent) 17%, var(--bg))); color:var(--c, var(--accent)); font-weight:700; padding:0 .2cqw; }
+  .src{ font-size:1.35cqw; color:var(--muted); margin-top:.5cqw; }     /* where the excerpt comes from */
+  /* ---- numbers as the subject: rows of number + phrase ---- */
+  .facts{ display:grid; grid-template-columns:max-content 1fr; column-gap:3.4cqw; align-items:baseline; }
+  .facts > .k{ font-size:3.6cqw; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; padding:1.5cqw 0; border-top:1px solid var(--hair); white-space:nowrap; }
+  .facts > .v{ font-size:2.2cqw; padding:1.5cqw 0; border-top:1px solid var(--hair); }
+  .facts > .k:first-child, .facts > .k:first-child + .v{ border-top:none; }
+  .facts > .k:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ color:var(--c); }
+  .facts.fill{ flex:1; min-height:0; grid-auto-rows:1fr; overflow:hidden; }       /* a slide that is only these rows: they share the page height */
+  .facts.fill > .k, .facts.fill > .v{ border-top:none; align-self:center; }
+  .facts.fill > .k{ align-self:stretch; display:flex; align-items:center; position:relative; }
+  .facts.fill > .k::before{ content:""; position:absolute; left:0; top:0; width:100cqw; border-top:1px solid var(--hair); }
+  .facts.fill > .k:first-child::before{ display:none; }
+  /* ---- click steps (optional): data-s="1|2|…" appears on click / →. ?all=1 shows everything ---- */
+  .slide.anim [data-s]{ visibility:hidden; } .slide.anim [data-s].shown{ visibility:visible; }
+  /* ---- footer: page number only ---- */
+  .foot{ position:absolute; right:5.2cqw; bottom:2.1cqw; font-size:1.3cqw; color:var(--dim); font-variant-numeric:tabular-nums; }
+</style><style>
+  .mx,.mv{ font-family:"STIX Two Text","STIX Two Math","Latin Modern Roman","Cambria Math",Cambria,"Times New Roman","Liberation Serif","DejaVu Serif",serif; }
+  .mv{ font-style:italic; font-size:1.08em; }
+  .crumb{ font-size:1.45cqw; color:var(--muted); margin:-1.7cqw 0 .7cqw; }
+  .crumb b{ color:var(--ink); font-weight:700; }
+  .take b.on{ color:var(--accent); }
+  .srcl{ position:absolute; left:5.2cqw; bottom:2.1cqw; font-size:1.3cqw; color:var(--dim); }
+  .pfig{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:.5cqw 0; }
+  .pfig img{ display:block; max-width:100%; max-height:100%; background:white; }
+  :root[data-mode="dark"] .pfig img{ padding:.8cqw; }
+  .nums{ display:grid; grid-template-columns:repeat(var(--n,3),1fr); column-gap:3cqw; border-top:1px solid var(--hair); padding-top:1.1cqw; }
+  .nums .k{ font-size:3cqw; font-weight:700; color:var(--ink); line-height:1.15; font-variant-numeric:tabular-nums; }
+  .nums .k.on{ color:var(--accent); } .nums .k.bad{ color:var(--alert); }
+  .nums .v{ font-size:1.75cqw; color:var(--muted); }
+  .st{ opacity:0; transition:opacity .3s; }
+  .st.shown{ opacity:1; }
+  .slide.anim{ cursor:pointer; }
+  .ctrl{ position:absolute; left:50%; transform:translateX(-50%); bottom:1.8cqw; display:flex; gap:.8cqw; align-items:center; font-size:1.3cqw; color:var(--dim); }
+  .ctrl button{ font:inherit; color:var(--muted); background:none; border:1px solid var(--line); padding:.1cqw .8cqw; cursor:pointer; }
+</style>
+<script>(function(){var m=/[?&]mode=(dark|light)/.exec(location.search);if(m)document.documentElement.setAttribute('data-mode',m[1]);})();</script></head>
+<body>
+<div class="slide">
+  <div class="crumb"><b>3. Deletion Tuning</b> / Steps 5, 6 · Adapter</div>
+  <h1>Adapter as a Compressed Bitmap</h1>
+  <div class="body">
+    <div class="fig">
+<svg viewBox="0 0 1200 520">
+<defs><marker id="ar_dim" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--dim)"/></marker><marker id="ar_muted" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--muted)"/></marker><marker id="ar_amber" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--accent)"/></marker><marker id="ar_blue" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--accent2)"/></marker><marker id="ar_red" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--alert)"/></marker><marker id="ar_green" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--c5)"/></marker><marker id="ar_purple" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--c3)"/></marker><marker id="ar_pink" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--deep)"/></marker><marker id="ar_teal" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--c4)"/></marker></defs>
+<rect x="40" y="22" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="55.0" y="42.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="75" y="22" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="90.0" y="42.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="110" y="22" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="125.0" y="42.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="145" y="22" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="160.0" y="42.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="40" y="57" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="55.0" y="77.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="75" y="57" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--alert) 12%, var(--bg))" stroke="var(--alert)" stroke-width="1.2"/><text x="90.0" y="77.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--alert)" text-anchor="middle">0</text><rect x="110" y="57" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="125.0" y="77.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="145" y="57" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="160.0" y="77.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="40" y="92" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="55.0" y="112.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="75" y="92" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="90.0" y="112.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="110" y="92" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="125.0" y="112.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="145" y="92" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="160.0" y="112.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="40" y="127" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="55.0" y="147.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="75" y="127" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="90.0" y="147.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text><rect x="110" y="127" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--alert) 12%, var(--bg))" stroke="var(--alert)" stroke-width="1.2"/><text x="125.0" y="147.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--alert)" text-anchor="middle">0</text><rect x="145" y="127" width="30" height="30" rx="2" fill="var(--box)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.2"/><text x="160.0" y="147.1" font-size="14.4" font-weight="700" style="font-family:ui-monospace,monospace" fill="var(--muted)" text-anchor="middle">1</text>
+<path d="M197,89.5 L254,89.5" stroke="var(--dim)" stroke-width="1.8"  marker-end="url(#ar_dim)"/>
+<text x="276" y="98.5" font-size="26" font-weight="700" style="font-family:ui-monospace,monospace" xml:space="preserve"><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)"> </tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--alert)">0</tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)"> </tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)"> </tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--ink)">1</tspan><tspan fill="var(--alert)">0</tspan><tspan fill="var(--ink)">1</tspan></text>
+<text x="425.15" y="141.5" text-anchor="middle"><tspan font-size="24" font-weight="800" fill="var(--ink)">1 bit</tspan><tspan font-size="15" fill="var(--muted)" dx="9">per masked weight</tspan></text>
+<path d="M596.3,89.5 L640,89.5" stroke="var(--dim)" stroke-width="1.8"  marker-end="url(#ar_dim)"/>
+<rect x="660" y="61.5" width="120" height="56" rx="7" fill="var(--wash)" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1.4"/><text x="720.0" y="95.5" font-size="18" font-weight="700" fill="var(--ink)" text-anchor="middle">zstd</text>
+<path d="M800,89.5 L844,89.5" stroke="var(--dim)" stroke-width="1.8"  marker-end="url(#ar_dim)"/>
+<path d="M866,39.5 L916,39.5 L936,59.5 L936,127.5 L866,127.5 Z" fill="var(--accent)" fill-opacity="0.14" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/><path d="M916,39.5 L916,59.5 L936,59.5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/><text x="901.0" y="87.5" font-size="15" font-weight="700" fill="var(--accent)" text-anchor="middle" style="font-family:ui-monospace,monospace">1011</text><text x="901.0" y="107.5" font-size="15" font-weight="700" fill="var(--accent)" text-anchor="middle" style="font-family:ui-monospace,monospace">1101</text>
+<text x="901" y="151.5" font-size="15" font-weight="700" fill="var(--accent)" text-anchor="middle">adapter</text>
+<text x="966" y="87.5" font-size="24" font-weight="800" fill="var(--accent)">≈ 0.03 bit</text><text x="966" y="113.5" font-size="15" fill="var(--muted)">per masked weight</text>
+<text x="178" y="236" font-size="13" fill="var(--muted)">adapter size · Llama8B · MB, log scale</text>
+<line x1="178.0" y1="458" x2="178.0" y2="463" stroke="var(--dim)" stroke-width="1"/><text x="178.0" y="478" font-size="12" fill="var(--dim)" text-anchor="middle">1</text>
+<line x1="262.4" y1="458" x2="262.4" y2="463" stroke="var(--dim)" stroke-width="1"/><text x="262.4" y="478" font-size="12" fill="var(--dim)" text-anchor="middle">10</text>
+<line x1="346.8" y1="458" x2="346.8" y2="463" stroke="var(--dim)" stroke-width="1"/><text x="346.8" y="478" font-size="12" fill="var(--dim)" text-anchor="middle">100</text>
+<line x1="431.2" y1="458" x2="431.2" y2="463" stroke="var(--dim)" stroke-width="1"/><text x="431.2" y="478" font-size="12" fill="var(--dim)" text-anchor="middle">1,000</text>
+<line x1="515.6" y1="458" x2="515.6" y2="463" stroke="var(--dim)" stroke-width="1"/><text x="515.6" y="478" font-size="12" fill="var(--dim)" text-anchor="middle">10,000</text>
+<line x1="600.0" y1="458" x2="600.0" y2="463" stroke="var(--dim)" stroke-width="1"/><text x="600.0" y="478" font-size="12" fill="var(--dim)" text-anchor="middle">100,000</text>
+<line x1="178" y1="458" x2="600" y2="458" stroke="var(--dim)" stroke-width="1.2"/>
+<text x="166" y="267.0" font-size="14" font-weight="400" fill="var(--muted)" text-anchor="end">FFT</text>
+<rect x="178" y="252" width="378.6" height="20" rx="3" fill="var(--accent2)"/>
+<text x="564.6" y="266.5" font-size="13" font-weight="700" fill="var(--accent2)">30,633</text>
+<text x="166" y="301.0" font-size="14" font-weight="400" fill="var(--muted)" text-anchor="end">Sparse FT 1%</text>
+<rect x="178" y="286" width="223.4" height="20" rx="3" fill="color-mix(in srgb, var(--c5) 45%, var(--bg))"/>
+<text x="409.4" y="300.5" font-size="13" font-weight="400" fill="var(--muted)">443.6</text>
+<text x="166" y="335.0" font-size="14" font-weight="400" fill="var(--muted)" text-anchor="end">LoRA <tspan class="mv">r</tspan> = 4</text>
+<rect x="178" y="320" width="135.2" height="20" rx="3" fill="var(--c3)"/>
+<text x="321.2" y="334.5" font-size="13" font-weight="400" fill="var(--muted)">40.0</text>
+<text x="166" y="369.0" font-size="14" font-weight="400" fill="var(--muted)" text-anchor="end">Sparse FT 0.05%</text>
+<rect x="178" y="354" width="120.3" height="20" rx="3" fill="var(--c5)"/>
+<text x="306.3" y="368.5" font-size="13" font-weight="400" fill="var(--muted)">26.6</text>
+<text x="166" y="403.0" font-size="14" font-weight="400" fill="var(--muted)" text-anchor="end">LoRA <tspan class="mv">r</tspan> = 1</text>
+<rect x="178" y="388" width="84.4" height="20" rx="3" fill="color-mix(in srgb, var(--c3) 45%, var(--bg))"/>
+<text x="270.4" y="402.5" font-size="13" font-weight="400" fill="var(--muted)">10.0</text>
+<text x="166" y="437.0" font-size="14" font-weight="700" fill="var(--accent)" text-anchor="end">Deletion Tuning</text>
+<rect x="178" y="422" width="78.0" height="20" rx="3" fill="var(--accent)"/>
+<text x="266.0" y="439.0" font-size="20" font-weight="800" fill="var(--accent)">8.4 MB</text>
+<path d="M616.6,262.0 L656,262.0 L656,432.0 L352.0,432.0" fill="none" stroke="var(--accent)" stroke-opacity="0.6" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="670" y="341.0" font-size="30" font-weight="800" fill="var(--accent)">3,600×</text>
+<text x="670" y="365.0" font-size="15" fill="var(--ink)">smaller than the</text>
+<text x="670" y="384.0" font-size="15" fill="var(--ink)">FFT checkpoint</text>
+<rect x="846" y="262" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 44%, var(--bg))"/><rect x="881" y="262" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 54%, var(--bg))"/><rect x="916" y="262" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 44%, var(--bg))"/><rect x="951" y="262" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 34%, var(--bg))"/><rect x="846" y="297" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 66%, var(--bg))"/><rect x="881" y="297" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 34%, var(--bg))"/><rect x="916" y="297" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 66%, var(--bg))"/><rect x="951" y="297" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 34%, var(--bg))"/><rect x="846" y="332" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 78%, var(--bg))"/><rect x="881" y="332" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 44%, var(--bg))"/><rect x="916" y="332" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 34%, var(--bg))"/><rect x="951" y="332" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 54%, var(--bg))"/><rect x="846" y="367" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 66%, var(--bg))"/><rect x="881" y="367" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 66%, var(--bg))"/><rect x="916" y="367" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 44%, var(--bg))"/><rect x="951" y="367" width="30" height="30" rx="2" fill="color-mix(in srgb, var(--deep) 54%, var(--bg))"/>
+<text x="913.5" y="423" font-size="15" fill="var(--muted)" text-anchor="middle">one base checkpoint</text>
+<rect x="1061" y="245" width="52" height="52" rx="6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.4"/><rect x="1066" y="250" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="250" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="250" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="250" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1066" y="261" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="261" width="9" height="9" rx="1.5" fill="var(--alert)"/><rect x="1088" y="261" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="261" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1066" y="272" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="272" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="272" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="272" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1066" y="283" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="283" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="283" width="9" height="9" rx="1.5" fill="var(--alert)"/><rect x="1099" y="283" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/>
+<text x="1126" y="276.0" font-size="15" font-weight="700" fill="var(--accent)">task A</text>
+<path d="M1054,271.0 L995,301.5" stroke="var(--accent)" stroke-width="2" marker-end="url(#ar_amber)"/>
+<rect x="1061" y="303" width="52" height="52" rx="6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.4"/><rect x="1066" y="308" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="308" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="308" width="9" height="9" rx="1.5" fill="var(--alert)"/><rect x="1099" y="308" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1066" y="319" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="319" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="319" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="319" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1066" y="330" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="330" width="9" height="9" rx="1.5" fill="var(--alert)"/><rect x="1088" y="330" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="330" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1066" y="341" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="341" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="341" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="341" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/>
+<text x="1126" y="334.0" font-size="15" font-weight="700" fill="var(--accent)">task B</text>
+<path d="M1054,329.0 L995,329.5" stroke="var(--accent)" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="1061" y="361" width="52" height="52" rx="6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.4"/><rect x="1066" y="366" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="366" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="366" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="366" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1066" y="377" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="377" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="377" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="377" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1066" y="388" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1077" y="388" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="388" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="388" width="9" height="9" rx="1.5" fill="var(--alert)"/><rect x="1066" y="399" width="9" height="9" rx="1.5" fill="var(--alert)"/><rect x="1077" y="399" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1088" y="399" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/><rect x="1099" y="399" width="9" height="9" rx="1.5" fill="color-mix(in srgb, var(--line) 55%, var(--bg))"/>
+<text x="1126" y="392.0" font-size="15" font-weight="700" fill="var(--accent)">task C</text>
+<path d="M1054,387.0 L995,357.5" stroke="var(--accent)" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="1012.0" y="475" font-size="15" fill="var(--ink)" text-anchor="middle">switch task · load a bitmap, scatter zeros</text>
+</svg>
+</div>
+  </div>
+  <div class="srcl">Lu et al., NeurIPS 2026 · Table 1</div>
+  <div class="foot">16 / 27</div>
+</div>
+</body></html>

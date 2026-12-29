@@ -77,22 +77,10 @@
   .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
 </style></head>
 <body>
-<!-- notes:
-Fig. 2 ablation (GPT-4o-mini). 왼쪽 LoCoMo F1, 오른쪽 GVD 3지표. 다섯 막대 = 메모리 없음 / MTM 제거 / LPM 제거 / chain 제거 / 전체.
-읽는 법: 메모리를 아예 빼면 거의 0 (LoCoMo F1 1~4). MTM(토픽 폴더)을 빼면 가장 크게 떨어짐(single-hop 35.27 → 15.23), LPM(persona) 제거가 그다음, chain 제거는 작음.
-예외 하나: temporal 에서는 chain 을 뺀 쪽이 20.34 로 20.02 보다 살짝 높음. 정직하게 각주로.
-아래 띠: 검색 페이지 수 k. 5 → 10 에서 크게 오르고 20 이후 평탄·소폭 하락(페이지가 많으면 잡음). 비용 대비 k = 10 채택 (Fig. 3, single-hop 기준; 다른 유형도 같은 모양).
--->
 <div class="slide">
   <h1>Ablation over the Memory Modules</h1>
   <div class="body">
-    <!-- optional: one image/diagram (inline <svg>) -->
-    <!-- then bullets (keyword phrases):
-    <ul>
-      <li><b>keyword</b> · short phrase</li>
-      <li>another phrase</li>
-    </ul> -->
-<svg viewBox="0 0 1200 420">
+        <svg viewBox="0 0 1200 420">
   <rect x="34" y="8" width="14" height="14" rx="3" fill="#ff7b72" opacity="0.55"/><text x="53" y="19" fill="#9aa7c5" font-size="12" font-weight="400">w/o MemoryOS</text><rect x="155.4" y="8" width="14" height="14" rx="3" fill="#c084fc" opacity="0.65"/><text x="174.4" y="19" fill="#9aa7c5" font-size="12" font-weight="400">w/o MTM</text><rect x="240.8" y="8" width="14" height="14" rx="3" fill="#7ee787" opacity="0.65"/><text x="259.8" y="19" fill="#9aa7c5" font-size="12" font-weight="400">w/o LPM</text><rect x="326.20000000000005" y="8" width="14" height="14" rx="3" fill="#7cc4ff" opacity="0.65"/><text x="345.20000000000005" y="19" fill="#9aa7c5" font-size="12" font-weight="400">w/o Chain</text><rect x="426.00000000000006" y="8" width="14" height="14" rx="3" fill="#ffc06b" opacity="1.0"/><text x="445.00000000000006" y="19" fill="#eef3fb" font-size="12" font-weight="800">MemoryOS</text>
   <text x="62" y="46" fill="#7cc4ff" font-size="14" font-weight="800">LoCoMo · F1 by question type</text>
   <line x1="40" y1="250" x2="690" y2="250" stroke="#2a3a58" stroke-width="1.5"/>

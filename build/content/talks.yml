@@ -1,6 +1,13 @@
 # Talks & posters, newest first. `pub` = key in publications.yml (title, authors and paper links come from there).
 # Files live in assets/talks/<key>/ — made with:  python build/talks_import.py <key> --slides deck.pptx --poster poster.pptx
 # The slide count and poster size are read from assets/talks/<key>/meta.json at build time.
+- key: raise-nyu-2026-12
+  pub: raise
+  venue: NYU seminar
+  venue_long: Seminar at Prof. Mengye Ren's group
+  where: Agentic Learning AI Lab, NYU (online)
+  date: "2026.12"
+  note: "Why top-down search over a tree of summaries misses answers the summaries left out, how RAISE records those omissions on the tree's edges, its direction-free online loop, and the results on eight benchmarks. HTML deck."
 - key: fif-icml2026
   pub: fif
   venue: ICML 2026

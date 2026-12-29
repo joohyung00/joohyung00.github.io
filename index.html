@@ -65,94 +65,90 @@
   <div class="lab"><h2>Research</h2><div class="sub">3 directions</div></div>
   <div class="research">
     <div><b>Multimodal multihop retrieval</b><span>Finding evidence scattered across the text, tables, and images of many documents, at the right granularity.</span><span class="pp">LILaC · HELIOS</span></div>
-    <div><b>Agentic document RAG</b><span>Agents that traverse document structure, detect a failed path, and backtrack using that failure as feedback.</span><span class="pp">FiF · ongoing</span></div>
+    <div><b>Agentic document RAG</b><span>Agents that traverse document structure, detect a failed path, and backtrack using that failure as feedback.</span><span class="pp">RAISE · FiF</span></div>
     <div><b>Structured &amp; enterprise data</b><span>Schema discovery, knowledge graphs, and verifiable answers over heterogeneous enterprise data.</span><span class="pp">ReCG · CRAG</span></div>
   </div>
 </section>
 
 <section class="sec" id="news">
-  <div class="lab"><h2>News</h2><div class="sub">10 items</div></div>
+  <div class="lab"><h2>News</h2><div class="sub">11 items</div></div>
   <ul class="news" data-visible="6">
+    <li><span class="d">2026.12</span><span><b>RAISE</b> accepted to ICLR 2027.</span></li>
     <li><span class="d">2026.05</span><span><b>FiF</b> accepted to ICML 2026.</span></li>
     <li><span class="d">2026.04</span><span>Started a visiting-researcher stay at <b>New York University</b> (Apr–Aug 2026), funded by the IITP Global AI Frontier Lab.</span></li>
     <li><span class="d">2026.02</span><span>Selected for POSTECH's 2026 Overseas Dispatch Program for Graduate Students (long-term).</span></li>
     <li><span class="d">2025.12</span><span>Received the 2025 POSTECH <b>Research Excellence Award</b>, the CSE Outstanding Paper Award, and the BK POSTECHIAN Fellowship.</span></li>
     <li><span class="d">2025.11</span><span><b>LILaC</b> accepted to EMNLP 2025 (Suzhou, China).</span></li>
-    <li><span class="d">2025.10</span><span>Served as workshop chair of <b>KJMD 2025</b>, the 7th Korea–Japan Workshop on Management of Data (Busan).</span></li>
+    <li class="extra"><span class="d">2025.10</span><span>Served as workshop chair of <b>KJMD 2025</b>, the 7th Korea–Japan Workshop on Management of Data (Busan).</span></li>
     <li class="extra"><span class="d">2025.07</span><span><b>HELIOS</b> to appear at ACL 2025 (Vienna, Austria).</span></li>
     <li class="extra"><span class="d">2024.08</span><span><b>ReCG</b> accepted to PVLDB (bottom-up JSON schema discovery).</span></li>
     <li class="extra"><span class="d">2024.07</span><span>Team <b>dRAGonRAnGers</b> placed 1st in the comparison &amp; post-processing tests at KDD Cup 2024 (Meta CRAG).</span></li>
     <li class="extra"><span class="d">2023.09</span><span>Started the integrated M.S./Ph.D. program at POSTECH Data Systems Lab.</span></li>
-    <li class="more"><button type="button" class="linkbtn" data-toggle-news>show all (4 more) ▾</button></li>
+    <li class="more"><button type="button" class="linkbtn" data-toggle-news>show all (5 more) ▾</button></li>
   </ul>
 </section>
 
 <section class="sec" id="pubs">
-  <div class="lab"><h2>Publications</h2><div class="sub">5 papers · <a href="https://scholar.google.com/citations?user=y_7wqtIAAAAJ">scholar ↗</a></div></div>
+  <div class="lab"><h2>Selected Publications</h2><div class="sub"><a href="https://scholar.google.com/citations?user=y_7wqtIAAAAJ">full list on Scholar ↗</a></div></div>
   <div>
+    <article class="pub" id="pub-raise">
+      <span class="pt"><img class="lt" src="assets/img/pubs/raise_thumb_light.webp" alt="" width="72" height="72" loading="lazy"><img class="dk" src="assets/img/pubs/raise_thumb_dark.webp" alt="" width="72" height="72" loading="lazy"></span>
+      <div>
+        <span class="badge">ICLR 2027</span>
+        <h3>RAISE: Loss-Aware, Direction-Free Retrieval over Hierarchical Documents</h3>
+        <div class="au"><b>Yun, J.</b>, Lee, D., Ren, M., Han, W.</div>
+<div class="links"><a href="talks/raise-nyu-2026-12/">Slides</a></div>        <details>
+          <summary>summary</summary>
+          <p>Tree-based retrievers let an agent navigate a document through summaries, but a summary drops details before any query is known. RAISE records what each summary omitted as loss witnesses on the tree&#39;s edges, so a query can match an omitted fact directly and the agent can judge a branch before opening it. It achieves the best average accuracy on eight multimodal document QA benchmarks.</p>
+<img class="fig" src="assets/img/pubs/raise_fig.png" alt="RAISE: Loss-Aware, Direction-Free Retrieval over Hierarchical Documents overview" loading="lazy">        </details>
+      </div>
+    </article>
     <article class="pub" id="pub-fif">
-      <img src="assets/img/pubs/fif_thumb.jpg" alt="" width="72" height="72" loading="lazy">
+      <span class="pt"><img class="lt" src="assets/img/pubs/fif_thumb_light.webp" alt="" width="72" height="72" loading="lazy"><img class="dk" src="assets/img/pubs/fif_thumb_dark.webp" alt="" width="72" height="72" loading="lazy"></span>
       <div>
         <span class="badge">ICML 2026</span>
         <h3>Failure is Feedback: History-Aware Backtracking for Agentic Traversal in Multimodal Graphs</h3>
         <div class="au"><b>Yun, J.</b>, Lee, D., Han, W.</div>
-        <div class="links"><a href="https://failureisfeedback.github.io/">Project</a><a href="https://arxiv.org/abs/2602.03432">arXiv</a><a href="https://arxiv.org/pdf/2602.03432">PDF</a><a href="talks/nyu-2026-05/">Slides</a><a href="talks/fif-icml2026/">Poster</a></div>
-        <details>
+<div class="links"><a href="https://failureisfeedback.github.io/">Project</a><a href="https://arxiv.org/abs/2602.03432">arXiv</a><a href="https://arxiv.org/pdf/2602.03432">PDF</a><a href="talks/nyu-2026-05/">Slides</a><a href="talks/fif-icml2026/">Poster</a></div>        <details>
           <summary>summary</summary>
           <p>Agentic retrieval over multimodal documents must commit to a path without exploring every alternative. FiF treats a failed step as feedback: it backtracks to the last decision point and uses the failure to choose a different branch, reaching state-of-the-art accuracy on MultimodalQA, MMCoQA, and WebQA at lower cost.</p>
 <img class="fig" src="assets/img/pubs/fif_fig.png" alt="Failure is Feedback: History-Aware Backtracking for Agentic Traversal in Multimodal Graphs overview" loading="lazy">        </details>
       </div>
     </article>
     <article class="pub" id="pub-lilac">
-      <img src="assets/img/pubs/lilac_thumb.jpg" alt="" width="72" height="72" loading="lazy">
+      <span class="pt"><img class="lt" src="assets/img/pubs/lilac_thumb_light.webp" alt="" width="72" height="72" loading="lazy"><img class="dk" src="assets/img/pubs/lilac_thumb_dark.webp" alt="" width="72" height="72" loading="lazy"></span>
       <div>
         <span class="badge">EMNLP 2025</span>
         <h3>LILaC: Late Interacting in Layered Component Graph for Open-domain Multimodal Multihop Retrieval</h3>
         <div class="au"><b>Yun, J.</b>, Lee, D., Han, W.</div>
-        <div class="links"><a href="https://aclanthology.org/2025.emnlp-main.1037/">Paper</a><a href="talks/lilac-emnlp2025/">Slides</a><a href="talks/lilac-emnlp2025/#poster">Poster</a><a href="https://github.com/joohyung00/lilac">Code</a></div>
-        <details>
+<div class="links"><a href="https://aclanthology.org/2025.emnlp-main.1037/">Paper</a><a href="talks/lilac-emnlp2025/">Slides</a><a href="talks/lilac-emnlp2025/#poster">Poster</a><a href="https://github.com/joohyung00/lilac">Code</a></div>        <details>
           <summary>summary</summary>
           <p>LILaC indexes a document collection as a two-layer component graph: a coarse layer for fast candidate generation and a fine layer for reasoning across text, tables, and images. A late-interaction traversal retrieves the relevant subgraph, improving both precision and recall on multihop queries.</p>
 <img class="fig" src="assets/img/pubs/lilac_fig.png" alt="LILaC: Late Interacting in Layered Component Graph for Open-domain Multimodal Multihop Retrieval overview" loading="lazy">        </details>
       </div>
     </article>
     <article class="pub" id="pub-helios">
-      <img src="assets/img/pubs/helios_thumb.jpg" alt="" width="72" height="72" loading="lazy">
+      <span class="pt"><img class="lt" src="assets/img/pubs/helios_thumb_light.webp" alt="" width="72" height="72" loading="lazy"><img class="dk" src="assets/img/pubs/helios_thumb_dark.webp" alt="" width="72" height="72" loading="lazy"></span>
       <div>
         <span class="badge">ACL 2025</span>
         <h3>HELIOS: Harmonizing Early Fusion, Late Fusion, and LLM Reasoning for Multi-Granular Table-Text Retrieval</h3>
         <div class="au">Park, S., <b>Yun, J.</b>, Lee, J., Han, W.</div>
-        <div class="links"><a href="https://aclanthology.org/2025.acl-long.1559.pdf">Paper</a><a href="talks/helios-acl2025/">Poster</a><a href="https://github.com/pshlego/HELIOS">Code</a></div>
-        <details>
+<div class="links"><a href="https://aclanthology.org/2025.acl-long.1559.pdf">Paper</a><a href="talks/helios-acl2025/">Poster</a><a href="https://github.com/pshlego/HELIOS">Code</a></div>        <details>
           <summary>summary</summary>
           <p>Early fusion pre-aligns tables with passages and over-retrieves; late fusion aligns on the fly and under-retrieves. HELIOS combines both over a layered graph and adds an LLM reasoning step, giving higher retrieval accuracy on table-text benchmarks with efficient inference.</p>
 <img class="fig" src="assets/img/pubs/helios_fig.png" alt="HELIOS: Harmonizing Early Fusion, Late Fusion, and LLM Reasoning for Multi-Granular Table-Text Retrieval overview" loading="lazy">        </details>
       </div>
     </article>
     <article class="pub" id="pub-recg">
-      <img src="assets/img/pubs/recg_thumb.jpg" alt="" width="72" height="72" loading="lazy">
+      <span class="pt"><img class="lt" src="assets/img/pubs/recg_thumb_light.webp" alt="" width="72" height="72" loading="lazy"><img class="dk" src="assets/img/pubs/recg_thumb_dark.webp" alt="" width="72" height="72" loading="lazy"></span>
       <div>
         <span class="badge">PVLDB 2024</span>
         <h3>ReCG: Bottom-Up JSON Schema Discovery Using a Repetitive Cluster-and-Generalize Framework</h3>
         <div class="au"><b>Yun, J.</b>, Tak, B., Han, W.</div>
-        <div class="links"><a href="https://dl.acm.org/doi/pdf/10.14778/3681954.3682019">Paper</a><a href="talks/recg-vldb2024/">Slides</a><a href="talks/recg-vldb2024/#poster">Poster</a><a href="https://github.com/joohyung00/recg_vldb_2024">Code</a></div>
-        <details>
+<div class="links"><a href="https://dl.acm.org/doi/pdf/10.14778/3681954.3682019">Paper</a><a href="talks/recg-vldb2024/">Slides</a><a href="talks/recg-vldb2024/#poster">Poster</a><a href="https://github.com/joohyung00/recg_vldb_2024">Code</a></div>        <details>
           <summary>summary</summary>
           <p>Top-down schema discovery decides a node&#39;s type before seeing its children and gets heterogeneous data wrong. ReCG works bottom-up, clustering leaf patterns and generalizing upward under a minimum-description-length objective, improving schema accuracy by up to 47% while running faster than prior methods.</p>
 <img class="fig" src="assets/img/pubs/recg_fig.png" alt="ReCG: Bottom-Up JSON Schema Discovery Using a Repetitive Cluster-and-Generalize Framework overview" loading="lazy">        </details>
-      </div>
-    </article>
-    <article class="pub" id="pub-kddcup">
-      <img src="assets/img/pubs/kddcup_thumb.jpg" alt="" width="72" height="72" loading="lazy">
-      <div>
-        <span class="badge">KDD Cup 2024 · RAG Workshop</span>
-        <h3>KDD Cup Meta CRAG 2024 Technical Report: Three-Step Question-Answering Framework</h3>
-        <div class="au">Park, S., Seok, J., Lee, J., <b>Yun, J.</b>, Lee, W.</div>
-        <div class="links"><a href="https://openreview.net/pdf?id=G4Ei2QlKnv">Paper</a><a href="https://github.com/joohyung00/kdd_cup_2024_crag">Code</a></div>
-        <details>
-          <summary>summary</summary>
-          <p>A three-step framework for the Meta CRAG challenge: answer from parametric knowledge when it suffices, retrieve external evidence only when needed, and verify the generated answer before returning it, cutting hallucination while keeping retrieval cost low.</p>
-<img class="fig" src="assets/img/pubs/kddcup_fig.png" alt="KDD Cup Meta CRAG 2024 Technical Report: Three-Step Question-Answering Framework overview" loading="lazy">        </details>
       </div>
     </article>
   </div>
@@ -160,8 +156,16 @@
 
 
 <section class="sec" id="talks">
-  <div class="lab"><h2>Talks</h2><div class="sub">5 decks · <a href="talks/">all talks ↗</a></div></div>
+  <div class="lab"><h2>Talks</h2><div class="sub">6 decks · <a href="talks/">all talks ↗</a></div></div>
   <div class="decklist">
+  <a class="deck" href="talks/raise-nyu-2026-12/">
+    <span class="thumb"><img src="assets/talks/raise-nyu-2026-12/slides/thumb/01.webp" alt="" width="320" height="180" loading="lazy"></span>
+    <span>
+      <span class="meta"><span class="badge">NYU seminar</span><span class="mono">Agentic Learning AI Lab, NYU (online) · 2026.12</span></span>
+      <span class="t">RAISE: Loss-Aware, Direction-Free Retrieval over Hierarchical Documents</span>
+      <span class="x">27 slides</span>
+    </span>
+  </a>
   <a class="deck" href="talks/fif-icml2026/">
     <span class="thumb"><img src="assets/talks/fif-icml2026/poster_thumb.webp" alt="" loading="lazy"></span>
     <span>
@@ -178,21 +182,21 @@
       <span class="x">41 slides</span>
     </span>
   </a>
-  <a class="deck" href="talks/lilac-emnlp2025/">
-    <span class="thumb"><img src="assets/talks/lilac-emnlp2025/slides/thumb/01.webp" alt="" width="320" height="180" loading="lazy"></span>
-    <span>
-      <span class="meta"><span class="badge">EMNLP 2025</span><span class="mono">Suzhou, China · 2025.11</span></span>
-      <span class="t">LILaC: Late Interacting in Layered Component Graph for Open-domain Multimodal Multihop Retrieval</span>
-      <span class="x">23 slides + poster</span>
-    </span>
-  </a>
 </div>
 
 </section>
 
 <section class="sec" id="seminars">
-  <div class="lab"><h2>Seminars</h2><div class="sub">10 decks · <a href="seminars/">all seminars ↗</a></div></div>
+  <div class="lab"><h2>Seminars</h2><div class="sub">11 decks · <a href="seminars/">all seminars ↗</a></div></div>
   <div class="decklist">
+  <a class="deck" href="seminars/deletion-tuning-2026-12/">
+    <span class="thumb"><img src="assets/seminars/deletion-tuning-2026-12/slides/thumb/01.webp" alt="" width="320" height="180" loading="lazy"></span>
+    <span>
+      <span class="meta"><span class="badge">Paper reading</span><span class="mono">AI+Systems seminar · 2026.12.29</span></span>
+      <span class="t">The Surprising Effectiveness of Deleting Weights in LLM Post-Training</span>
+      <span class="x">Lu et al., NeurIPS 2026 · 33 slides</span>
+    </span>
+  </a>
   <a class="deck" href="seminars/memoryos-2026-10/">
     <span class="thumb"><img src="assets/seminars/memoryos-2026-10/slides/thumb/01.webp" alt="" width="320" height="180" loading="lazy"></span>
     <span>
@@ -207,14 +211,6 @@
       <span class="meta"><span class="badge">Paper reading</span><span class="mono">DSLab NLP seminar · 2026.09.22</span></span>
       <span class="t">Recent Work in Hierarchical Document Retrieval &amp; HiKEY</span>
       <span class="x">HiKEY, ACL 2026 · 33 slides</span>
-    </span>
-  </a>
-  <a class="deck" href="seminars/lab-2026-02-realworld/">
-    <span class="thumb"><img src="assets/seminars/lab-2026-02-realworld/slides/thumb/01.webp" alt="" width="320" height="180" loading="lazy"></span>
-    <span>
-      <span class="meta"><span class="badge">Lab seminar</span><span class="mono">DSLab seminar (lab-wide) · 2026.02.12</span></span>
-      <span class="t">From LILaC and FiF to Real-World Multimodal Retrieval</span>
-      <span class="x">28 slides</span>
     </span>
   </a>
 </div>
@@ -254,7 +250,7 @@
     <div><div class="h2m">Awards</div>
 <div class="row"><span class="p">2026</span><div class="t light">Overseas Dispatch Program for Graduate Students (long-term) · POSTECH</div></div><div class="row"><span class="p">2025</span><div class="t light">Research Excellence Award · POSTECH</div></div><div class="row"><span class="p">2025</span><div class="t light">CSE Outstanding Paper Award · POSTECH</div></div><div class="row"><span class="p">2025</span><div class="t light">BK POSTECHIAN Fellowship · BK21</div></div><div class="row"><span class="p">2024</span><div class="t light">1st place, comparison &amp; post-processing tests · KDD Cup 2024 Meta CRAG</div></div><div class="row"><span class="p">2021</span><div class="t light">National Science &amp; Technology Scholarship · Korea</div></div><div class="row"><span class="p">2021</span><div class="t light">Global Leadership Program Scholarship · POSTECH</div></div><div class="row"><span class="p">2020</span><div class="t light">Global Leadership Program Scholarship · POSTECH</div></div>    </div>
     <div><div class="h2m">Patents</div>
-<div class="row one"><div><div class="t light">Subgraph Retrieval System Based on Layered Component Graph for Open-Domain Multimodal Document Retrieval</div><div class="s">KR 10-2025-0195617 · Han, W., Yun, J.</div></div></div><div class="row one"><div><div class="t light">Apparatus and Method for Table and Document Retrieval Based on Questions</div><div class="s">PCT/KR2025/003037 · Han, W., Park, S., Yun, J., Lee, J.</div></div></div><div class="row one"><div><div class="t light">AI Technology for Predicting On-site Safety Accidents in Hazardous Chemical Facilities</div><div class="s">KR 10-2024-0167340 · Han, W., Ha, J., Yun, J.</div></div></div>    </div>
+<div class="row one"><div><div class="t light">History-Aware Backtracking Method for Agent-Based Query Navigation and Computing Apparatus</div><div class="s">KR 10-2026-0122827 · Han, W., Yun, J.</div></div></div><div class="row one"><div><div class="t light">Method of Processing User Query and Retrieval Apparatus for Executing the Same</div><div class="s">KR 10-2026-0049090 · US 19/801,367 · Han, W., Yun, J.</div></div></div><div class="row one"><div><div class="t light">Apparatus and Method for Table and Document Retrieval Based on Questions</div><div class="s">PCT/KR2025/003037 · Han, W., Park, S., Yun, J., Lee, J.</div></div></div><div class="row one"><div><div class="t light">AI Technology for Predicting On-site Safety Accidents in Hazardous Chemical Facilities</div><div class="s">KR 10-2024-0167340 · Han, W., Ha, J., Yun, J.</div></div></div>    </div>
   </div>
 </section>
 <section class="sec tight" id="education">
@@ -269,7 +265,7 @@
 </div>
 
 <footer>
-  <span><a href="mailto:jhyun@dblab.postech.ac.kr">jhyun@dblab.postech.ac.kr</a> · updated October 2026</span>
+  <span><a href="mailto:jhyun@dblab.postech.ac.kr">jhyun@dblab.postech.ac.kr</a> · updated December 2026</span>
   <span><a href="mypages/">posts</a> · <a href="legacy/" title="Previous versions of this site">legacy ↗</a> · <a href="#top">top ↑</a></span>
 </footer>
 </div>

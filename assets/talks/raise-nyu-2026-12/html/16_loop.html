@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>raise — Online Loop: State, Orchestrator, and Tool Batch</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0f1525; --panel:#161f35; --panel2:#1b2640;
+    --ink:#eef3fb; --muted:#9aa7c5; --dim:#5a6a8a;
+    --accent:#7cc4ff; --amber:#ffc06b; --ok:#7ee787; --warn:#ff7b72;
+    --purple:#c084fc; --pink:#ff8fd8; --edge:#2a3a58; --code-bg:#050810;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(ellipse at top,var(--bg2) 0%,var(--bg) 60%) fixed,var(--bg);
+    display:grid; place-items:center; min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,sans-serif;
+    color:var(--ink);
+  }
+  .slide{
+    width:min(100vw,177.78vh); aspect-ratio:16/9;
+    container-type:size; position:relative; overflow:hidden;
+    background:linear-gradient(160deg,#0c1222 0%,#0a0e1a 100%);
+    border:1px solid var(--edge);
+    display:flex; flex-direction:column; padding:5.6cqw 6cqw 5cqw;
+  }
+  /* ---- header ---- */
+  h1{ margin:0; font-weight:800; letter-spacing:-.05cqw; font-size:3.6cqw; line-height:1.08; padding-bottom:1.4cqw; border-bottom:1px solid var(--edge); }
+  /* .grad stays available for the cover only; slide titles are plain formal text. */
+  h1 .grad{ background:linear-gradient(135deg,var(--accent),var(--purple),var(--pink)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  /* ---- body ---- */
+  .body{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:1.4cqw; }
+  /* .lead: legacy only (pre-260916 decks). New slides carry no lead/subtitle line. */
+  .lead{ color:var(--muted); font-size:2.0cqw; margin:0; line-height:1.45; }
+  p,li{ font-size:2.0cqw; line-height:1.45; margin:.4cqw 0; }
+  /* ---- bullets: the default body form — keyword phrases, not sentences ---- */
+  ul{ margin:0; padding-left:2.4cqw; list-style:none; }
+  ul li{ position:relative; margin:.7cqw 0; }
+  ul li::before{ content:"–"; position:absolute; left:-2.2cqw; color:var(--purple); font-weight:700; }
+  ul ul{ margin:.3cqw 0; }
+  ul ul li{ font-size:1.7cqw; color:var(--muted); }
+  ul ul li::before{ content:"·"; color:var(--dim); }
+  .small{ font-size:1.55cqw; color:var(--muted); }
+  b,strong{ color:#fff; }
+  .accent{color:var(--accent);} .ok{color:var(--ok);} .warn{color:var(--warn);}
+  .amber{color:var(--amber);} .purple{color:var(--purple);} .pink{color:var(--pink);} .dim{color:var(--dim);}
+  .math{ font-family:"Cambria Math",Georgia,"Times New Roman",serif; }
+  .slot{ font-family:"Cambria Math",Georgia,serif; color:var(--pink); }
+  code{ font-family:ui-monospace,"JetBrains Mono",monospace; background:var(--panel); color:var(--amber); padding:.1cqw .6cqw; border-radius:.5cqw; border:1px solid var(--edge); font-size:.85em; }
+  /* ---- common components (use as needed; delete unused is fine) ---- */
+  .card{ background:var(--panel); border:1px solid var(--edge); border-radius:1.1cqw; padding:1.4cqw 1.7cqw; }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:1.6cqw; }
+  .three{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.4cqw; }
+  table{ width:100%; border-collapse:collapse; font-size:1.65cqw; }
+  th,td{ border:1px solid var(--edge); padding:.7cqw 1cqw; text-align:left; vertical-align:middle; }
+  th{ background:var(--bg2); color:var(--accent); font-weight:700; }
+  .num{ text-align:right; font-family:ui-monospace,monospace; }
+  .chip{ display:inline-block; padding:.35cqw 1.1cqw; border-radius:5cqw; font-size:1.4cqw; font-weight:700; border:1px solid var(--accent); color:var(--accent); background:rgba(124,196,255,.12); }
+  .chip.ok{ border-color:var(--ok); color:var(--ok); background:rgba(126,231,135,.12); }
+  .chip.warn{ border-color:var(--warn); color:var(--warn); background:rgba(255,123,114,.12); }
+  .note{ background:rgba(124,196,255,.07); border-left:.4cqw solid var(--accent); padding:1cqw 1.5cqw; border-radius:0 .8cqw .8cqw 0; font-size:1.7cqw; }
+  .callout{ background:linear-gradient(135deg,rgba(192,132,252,.10),rgba(124,196,255,.06)); border:1px solid var(--purple); border-radius:1.1cqw; padding:1.3cqw 1.7cqw; font-size:1.9cqw; }
+  svg{ width:100%; height:auto; display:block; }
+  /* ---- footer: page number only ---- */
+  .foot{ position:absolute; right:6cqw; bottom:2.6cqw; font-size:1.3cqw; color:var(--dim); font-family:ui-monospace,monospace; }
+</style><style>
+  .mapstrip{ margin:-.5cqw 0 .5cqw; }
+  .mapstrip svg{ width:100%; display:block; }
+  .body > svg{ width:100% !important; max-height:100%; }   /* 10/29: no bullets, so the figure takes the whole body width; .body centres it vertically */
+  .st{ opacity:.1; transition:opacity .3s; }
+  .st.shown{ opacity:1; }
+  .slide.anim{ cursor:pointer; }
+  .ctrl{ position:absolute; left:6cqw; bottom:2.2cqw; display:flex; gap:.8cqw; align-items:center; font-family:ui-monospace,monospace; font-size:1.25cqw; color:var(--dim); }
+  .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
+</style></head>
+<body>
+<div class="slide">
+  <h1>Online Loop: State, Orchestrator, and Tool Batch</h1>
+  <div class="body">
+        <div class="mapstrip"><svg viewBox="0 0 1200 44"><defs><marker id="mp_on" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#ffc06b"/></marker><marker id="mp_off" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#3f4d6b"/></marker></defs><line x1="691" y1="4" x2="691" y2="40" stroke="#2a3a58"/><rect x="0" y="3" width="150" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="75.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">(1) component tree</text><text x="75.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">sections · pages · components</text><line x1="153" y1="22" x2="166" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="172" y="3" width="150" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="247.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">(2) summaries</text><text x="247.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">one per internal node</text><line x1="325" y1="22" x2="338" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="344" y="3" width="160" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="424.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">(3) loss witnesses</text><text x="424.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">Loss Ledger · on edges</text><line x1="507" y1="22" x2="520" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="526" y="3" width="140" height="38" rx="7" fill="#121a2e" stroke="#2a3a58" stroke-width="1"/><text x="596.0" y="19" font-size="12.5" font-weight="700" fill="#5a6a8a" text-anchor="middle">(4) vector stores</text><text x="596.0" y="33" font-size="10.5" fill="#3f4d6b" text-anchor="middle">summary · leaf · loss</text><rect x="716" y="3" width="150" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="791.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">goal</text><text x="791.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">Plan · Oblige</text><line x1="869" y1="22" x2="882" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="888" y="3" width="170" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="973.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">map</text><text x="973.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">Search · Descend · Read · Record</text><line x1="1061" y1="22" x2="1074" y2="22" stroke="#3f4d6b" stroke-width="1.2" marker-end="url(#mp_off)"/><rect x="1080" y="3" width="120" height="38" rx="7" fill="rgba(255,192,107,.14)" stroke="#ffc06b" stroke-width="1.8"/><text x="1140.0" y="19" font-size="12.5" font-weight="700" fill="#ffc06b" text-anchor="middle">evidence</text><text x="1140.0" y="33" font-size="10.5" fill="#eef3fb" text-anchor="middle">Certify · Answer</text></svg></div><svg viewBox="0 0 1200 400" style="width:94%;display:block;margin:0 auto;"><defs><marker id="lc_m" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa7c5"/></marker></defs><rect x="0" y="30" width="360" height="340" rx="14" fill="#161f35" stroke="#7cc4ff" stroke-width="2"/><text x="22" y="66" font-size="21" font-weight="800" fill="#7cc4ff">state s<tspan baseline-shift="sub" font-size="9">t</tspan></text><rect x="18" y="86" width="156" height="126" rx="10" fill="#121a2e" stroke="#7cc4ff" stroke-width="1.8"/><text x="96" y="150" font-size="30" font-weight="800" fill="#7cc4ff" text-anchor="middle">Q<tspan baseline-shift="sub" font-size="16">t</tspan></text><text x="96" y="182" font-size="15" fill="#9aa7c5" text-anchor="middle">sub-queries</text><rect x="186" y="86" width="156" height="126" rx="10" fill="#121a2e" stroke="#7cc4ff" stroke-width="1.8"/><text x="264" y="150" font-size="30" font-weight="800" fill="#7cc4ff" text-anchor="middle">O<tspan baseline-shift="sub" font-size="16">t</tspan></text><text x="264" y="182" font-size="15" fill="#9aa7c5" text-anchor="middle">obligations</text><rect x="18" y="228" width="156" height="126" rx="10" fill="#121a2e" stroke="#c084fc" stroke-width="1.8"/><text x="96" y="292" font-size="30" font-weight="800" fill="#c084fc" text-anchor="middle">M<tspan baseline-shift="sub" font-size="16">t</tspan></text><text x="96" y="324" font-size="15" fill="#9aa7c5" text-anchor="middle">map</text><rect x="186" y="228" width="156" height="126" rx="10" fill="#121a2e" stroke="#7ee787" stroke-width="1.8"/><text x="264" y="292" font-size="30" font-weight="800" fill="#7ee787" text-anchor="middle">G<tspan baseline-shift="sub" font-size="16">t</tspan></text><text x="264" y="324" font-size="15" fill="#9aa7c5" text-anchor="middle">evidence</text><rect x="470" y="30" width="300" height="96" rx="14" fill="rgba(255,192,107,.08)" stroke="#ffc06b" stroke-width="2"/><text x="620" y="74" font-size="21" font-weight="800" fill="#ffc06b" text-anchor="middle">orchestrator LLM</text><text x="620" y="102" font-size="14" fill="#9aa7c5" text-anchor="middle">one call per step</text><rect x="450" y="244" width="340" height="96" rx="14" fill="#161f35" stroke="#9aa7c5" stroke-width="1.8"/><text x="620" y="286" font-size="21" font-weight="800" fill="#eef3fb" text-anchor="middle">tool batch a<tspan baseline-shift="sub" font-size="13">t</tspan></text><text x="620" y="314" font-size="14" fill="#9aa7c5" text-anchor="middle">several calls · run concurrently</text><rect x="900" y="30" width="300" height="340" rx="14" fill="#161f35" stroke="#5a6a8a" stroke-width="1.6" stroke-dasharray="6 4"/><text x="920" y="66" font-size="21" font-weight="800" fill="#eef3fb">tools</text><rect x="918" y="84" width="264" height="64" rx="9" fill="#121a2e" stroke="#7cc4ff" stroke-width="1.4"/><text x="934" y="108" font-size="14" font-weight="700" fill="#7cc4ff">goal</text><text x="934" y="136" font-size="15" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Plan</text><text x="1058" y="136" font-size="15" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Oblige</text><rect x="918" y="160" width="264" height="94" rx="9" fill="#121a2e" stroke="#c084fc" stroke-width="1.4"/><text x="934" y="184" font-size="14" font-weight="700" fill="#c084fc">map</text><text x="934" y="212" font-size="15" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Search</text><text x="1058" y="212" font-size="15" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Descend</text><text x="934" y="242" font-size="15" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Read</text><text x="1058" y="242" font-size="15" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Record</text><rect x="918" y="266" width="264" height="64" rx="9" fill="#121a2e" stroke="#7ee787" stroke-width="1.4"/><text x="934" y="290" font-size="14" font-weight="700" fill="#7ee787">evidence</text><text x="934" y="318" font-size="15" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Certify</text><text x="1058" y="318" font-size="15" font-weight="700" fill="#eef3fb" font-family="ui-monospace,monospace">Answer</text><path d="M362,78 L464,78" fill="none" stroke="#9aa7c5" stroke-width="2.2" marker-end="url(#lc_m)"/><text x="414" y="66" font-size="15" font-weight="700" fill="#9aa7c5" text-anchor="middle">observe</text><path d="M620,128 L620,238" fill="none" stroke="#9aa7c5" stroke-width="2.2" marker-end="url(#lc_m)"/><text x="632" y="190" font-size="15" font-weight="700" fill="#9aa7c5" text-anchor="start">emit</text><path d="M448,292 L366,292" fill="none" stroke="#9aa7c5" stroke-width="2.2" marker-end="url(#lc_m)"/><text x="406" y="280" font-size="15" font-weight="700" fill="#9aa7c5" text-anchor="middle">update</text><path d="M898,78 L776,78" fill="none" stroke="#9aa7c5" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#lc_m)"/><text x="836" y="66" font-size="15" font-weight="700" fill="#9aa7c5" text-anchor="middle">chooses from</text></svg>
+  </div>
+  <div class="foot">16 / 26</div>
+</div>
+</body></html>

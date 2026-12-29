@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>raise — Per-Query Cost</title>
+<style>
+  :root{
+    --bg:#0a0e1a; --bg2:#0f1525; --panel:#161f35; --panel2:#1b2640;
+    --ink:#eef3fb; --muted:#9aa7c5; --dim:#5a6a8a;
+    --accent:#7cc4ff; --amber:#ffc06b; --ok:#7ee787; --warn:#ff7b72;
+    --purple:#c084fc; --pink:#ff8fd8; --edge:#2a3a58; --code-bg:#050810;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(ellipse at top,var(--bg2) 0%,var(--bg) 60%) fixed,var(--bg);
+    display:grid; place-items:center; min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,sans-serif;
+    color:var(--ink);
+  }
+  .slide{
+    width:min(100vw,177.78vh); aspect-ratio:16/9;
+    container-type:size; position:relative; overflow:hidden;
+    background:linear-gradient(160deg,#0c1222 0%,#0a0e1a 100%);
+    border:1px solid var(--edge);
+    display:flex; flex-direction:column; padding:5.6cqw 6cqw 5cqw;
+  }
+  /* ---- header ---- */
+  h1{ margin:0; font-weight:800; letter-spacing:-.05cqw; font-size:3.6cqw; line-height:1.08; padding-bottom:1.4cqw; border-bottom:1px solid var(--edge); }
+  /* .grad stays available for the cover only; slide titles are plain formal text. */
+  h1 .grad{ background:linear-gradient(135deg,var(--accent),var(--purple),var(--pink)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  /* ---- body ---- */
+  .body{ flex:1; display:flex; flex-direction:column; justify-content:center; gap:1.4cqw; }
+  /* .lead: legacy only (pre-260916 decks). New slides carry no lead/subtitle line. */
+  .lead{ color:var(--muted); font-size:2.0cqw; margin:0; line-height:1.45; }
+  p,li{ font-size:2.0cqw; line-height:1.45; margin:.4cqw 0; }
+  /* ---- bullets: the default body form — keyword phrases, not sentences ---- */
+  ul{ margin:0; padding-left:2.4cqw; list-style:none; }
+  ul li{ position:relative; margin:.7cqw 0; }
+  ul li::before{ content:"–"; position:absolute; left:-2.2cqw; color:var(--purple); font-weight:700; }
+  ul ul{ margin:.3cqw 0; }
+  ul ul li{ font-size:1.7cqw; color:var(--muted); }
+  ul ul li::before{ content:"·"; color:var(--dim); }
+  .small{ font-size:1.55cqw; color:var(--muted); }
+  b,strong{ color:#fff; }
+  .accent{color:var(--accent);} .ok{color:var(--ok);} .warn{color:var(--warn);}
+  .amber{color:var(--amber);} .purple{color:var(--purple);} .pink{color:var(--pink);} .dim{color:var(--dim);}
+  .math{ font-family:"Cambria Math",Georgia,"Times New Roman",serif; }
+  .slot{ font-family:"Cambria Math",Georgia,serif; color:var(--pink); }
+  code{ font-family:ui-monospace,"JetBrains Mono",monospace; background:var(--panel); color:var(--amber); padding:.1cqw .6cqw; border-radius:.5cqw; border:1px solid var(--edge); font-size:.85em; }
+  /* ---- common components (use as needed; delete unused is fine) ---- */
+  .card{ background:var(--panel); border:1px solid var(--edge); border-radius:1.1cqw; padding:1.4cqw 1.7cqw; }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:1.6cqw; }
+  .three{ display:grid; grid-template-columns:repeat(3,1fr); gap:1.4cqw; }
+  table{ width:100%; border-collapse:collapse; font-size:1.65cqw; }
+  th,td{ border:1px solid var(--edge); padding:.7cqw 1cqw; text-align:left; vertical-align:middle; }
+  th{ background:var(--bg2); color:var(--accent); font-weight:700; }
+  .num{ text-align:right; font-family:ui-monospace,monospace; }
+  .chip{ display:inline-block; padding:.35cqw 1.1cqw; border-radius:5cqw; font-size:1.4cqw; font-weight:700; border:1px solid var(--accent); color:var(--accent); background:rgba(124,196,255,.12); }
+  .chip.ok{ border-color:var(--ok); color:var(--ok); background:rgba(126,231,135,.12); }
+  .chip.warn{ border-color:var(--warn); color:var(--warn); background:rgba(255,123,114,.12); }
+  .note{ background:rgba(124,196,255,.07); border-left:.4cqw solid var(--accent); padding:1cqw 1.5cqw; border-radius:0 .8cqw .8cqw 0; font-size:1.7cqw; }
+  .callout{ background:linear-gradient(135deg,rgba(192,132,252,.10),rgba(124,196,255,.06)); border:1px solid var(--purple); border-radius:1.1cqw; padding:1.3cqw 1.7cqw; font-size:1.9cqw; }
+  svg{ width:100%; height:auto; display:block; }
+  /* ---- footer: page number only ---- */
+  .foot{ position:absolute; right:6cqw; bottom:2.6cqw; font-size:1.3cqw; color:var(--dim); font-family:ui-monospace,monospace; }
+</style><style>
+  .mapstrip{ margin:-.5cqw 0 .5cqw; }
+  .mapstrip svg{ width:100%; display:block; }
+  .body > svg{ width:100% !important; max-height:100%; }   /* 10/29: no bullets, so the figure takes the whole body width; .body centres it vertically */
+  .st{ opacity:.1; transition:opacity .3s; }
+  .st.shown{ opacity:1; }
+  .slide.anim{ cursor:pointer; }
+  .ctrl{ position:absolute; left:6cqw; bottom:2.2cqw; display:flex; gap:.8cqw; align-items:center; font-family:ui-monospace,monospace; font-size:1.25cqw; color:var(--dim); }
+  .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
+</style></head>
+<body>
+<div class="slide">
+  <h1>Per-Query Cost</h1>
+  <div class="body">
+        <svg viewBox="0 0 1200 352" style="width:92%; display:block; margin:0 auto;">
+<g transform="translate(12,0)">
+<text x="0" y="16" font-size="12.5" fill="#5a6a8a">per query · mean over the 8 corpora</text>
+<rect x="159" y="24" width="244" height="326" rx="8" fill="#121a2e" stroke="#ffc06b"/>
+<text x="281.0" y="42" font-size="14" font-weight="700" fill="#ffc06b" text-anchor="middle">time (s)</text>
+<text x="150" y="68" font-size="13.5" font-weight="700" fill="#ffc06b" text-anchor="end">RAISE</text>
+<rect x="165" y="54" width="72.63636363636363" height="19" rx="3" fill="#ffc06b" opacity="1"/>
+<text x="243.63636363636363" y="68" font-size="13" font-weight="700" fill="#ffc06b">23.5</text>
+<text x="150" y="106" font-size="13.5" font-weight="700" fill="#7cc4ff" text-anchor="end">ViDoRAG</text>
+<rect x="165" y="92" width="89.63636363636363" height="19" rx="3" fill="#7cc4ff" opacity="1"/>
+<text x="260.6363636363636" y="106" font-size="13" font-weight="700" fill="#7cc4ff">29.0</text>
+<text x="150" y="144" font-size="13.5" font-weight="500" fill="#eef3fb" text-anchor="end">VisDoMRAG†</text>
+<rect x="165" y="130" width="58.10909090909092" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="229.10909090909092" y="144" font-size="13" font-weight="500" fill="#eef3fb">18.8</text>
+<text x="150" y="182" font-size="13.5" font-weight="500" fill="#eef3fb" text-anchor="end">SimpleDoc†</text>
+<rect x="165" y="168" width="41.10909090909091" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="212.10909090909092" y="182" font-size="13" font-weight="500" fill="#eef3fb">13.3</text>
+<text x="150" y="220" font-size="13.5" font-weight="500" fill="#eef3fb" text-anchor="end">HiKEY*</text>
+<rect x="165" y="206" width="6.490909090909091" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="177.4909090909091" y="220" font-size="13" font-weight="500" fill="#eef3fb">2.1</text>
+<text x="150" y="258" font-size="13.5" font-weight="500" fill="#eef3fb" text-anchor="end">FiF (retrieval only)</text>
+<rect x="165" y="244" width="66.45454545454545" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="237.45454545454544" y="258" font-size="13" font-weight="500" fill="#eef3fb">21.5</text>
+<text x="150" y="296" font-size="13.5" font-weight="500" fill="#eef3fb" text-anchor="end">DocLens†</text>
+<rect x="165" y="282" width="155.47272727272724" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="326.47272727272724" y="296" font-size="13" font-weight="500" fill="#eef3fb">50.3</text>
+<text x="150" y="334" font-size="13.5" font-weight="500" fill="#eef3fb" text-anchor="end">PixelRAG</text>
+<rect x="165" y="320" width="6.490909090909091" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="177.4909090909091" y="334" font-size="13" font-weight="500" fill="#eef3fb">2.1</text>
+<rect x="417" y="24" width="244" height="326" rx="8" fill="#121a2e" stroke="#2a3a58"/>
+<text x="539.0" y="42" font-size="14" font-weight="700" fill="#9aa7c5" text-anchor="middle">LLM calls</text>
+<rect x="423" y="54" width="74.8" height="19" rx="3" fill="#ffc06b" opacity="1"/>
+<text x="503.8" y="68" font-size="13" font-weight="700" fill="#ffc06b">11.0</text>
+<rect x="423" y="92" width="37.4" height="19" rx="3" fill="#7cc4ff" opacity="1"/>
+<text x="466.4" y="106" font-size="13" font-weight="700" fill="#7cc4ff">5.5</text>
+<rect x="423" y="130" width="20.4" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="449.4" y="144" font-size="13" font-weight="500" fill="#eef3fb">3.0</text>
+<rect x="423" y="168" width="19.72" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="448.72" y="182" font-size="13" font-weight="500" fill="#eef3fb">2.9</text>
+<rect x="423" y="206" width="6.8" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="435.8" y="220" font-size="13" font-weight="500" fill="#eef3fb">1.0</text>
+<rect x="423" y="244" width="155.04" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="584.04" y="258" font-size="13" font-weight="500" fill="#eef3fb">22.8</text>
+<rect x="423" y="282" width="79.56" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="508.56" y="296" font-size="13" font-weight="500" fill="#eef3fb">11.7</text>
+<rect x="423" y="320" width="6.8" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="435.8" y="334" font-size="13" font-weight="500" fill="#eef3fb">1.0</text>
+<rect x="675" y="24" width="244" height="326" rx="8" fill="#121a2e" stroke="#2a3a58"/>
+<text x="797.0" y="42" font-size="14" font-weight="700" fill="#9aa7c5" text-anchor="middle">input tokens</text>
+<rect x="681" y="54" width="111.56018181818182" height="19" rx="3" fill="#ffc06b" opacity="1"/>
+<text x="798.5601818181818" y="68" font-size="13" font-weight="700" fill="#ffc06b">72.2k</text>
+<rect x="681" y="92" width="39.94072727272727" height="19" rx="3" fill="#7cc4ff" opacity="1"/>
+<text x="726.9407272727273" y="106" font-size="13" font-weight="700" fill="#7cc4ff">25.8k</text>
+<rect x="681" y="130" width="34.329181818181816" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="721.3291818181818" y="144" font-size="13" font-weight="500" fill="#eef3fb">22.2k</text>
+<rect x="681" y="168" width="38.811" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="725.811" y="182" font-size="13" font-weight="500" fill="#eef3fb">25.1k</text>
+<rect x="681" y="206" width="21.83109090909091" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="708.8310909090909" y="220" font-size="13" font-weight="500" fill="#eef3fb">14.1k</text>
+<rect x="681" y="244" width="76.07963636363637" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="763.0796363636364" y="258" font-size="13" font-weight="500" fill="#eef3fb">49.2k</text>
+<rect x="681" y="282" width="162.88781818181818" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="849.8878181818181" y="296" font-size="13" font-weight="500" fill="#eef3fb">105.4k</text>
+<rect x="681" y="320" width="5.664090909090909" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="692.6640909090909" y="334" font-size="13" font-weight="500" fill="#eef3fb">3.7k</text>
+<rect x="933" y="24" width="244" height="326" rx="8" fill="#121a2e" stroke="#2a3a58"/>
+<text x="1055.0" y="42" font-size="14" font-weight="700" fill="#9aa7c5" text-anchor="middle">output tokens</text>
+<rect x="939" y="54" width="62.56739130434783" height="19" rx="3" fill="#ffc06b" opacity="1"/>
+<text x="1007.5673913043478" y="68" font-size="13" font-weight="700" fill="#ffc06b">1,693</text>
+<rect x="939" y="92" width="116.56086956521739" height="19" rx="3" fill="#7cc4ff" opacity="1"/>
+<text x="1061.5608695652174" y="106" font-size="13" font-weight="700" fill="#7cc4ff">3,154</text>
+<rect x="939" y="130" width="71.95434782608696" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="1016.954347826087" y="144" font-size="13" font-weight="500" fill="#eef3fb">1,947</text>
+<rect x="939" y="168" width="45.123913043478254" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="990.1239130434783" y="182" font-size="13" font-weight="500" fill="#eef3fb">1,221</text>
+<rect x="939" y="206" width="2" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="947" y="220" font-size="13" font-weight="500" fill="#eef3fb">21</text>
+<rect x="939" y="244" width="67.55652173913043" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="1012.5565217391304" y="258" font-size="13" font-weight="500" fill="#eef3fb">1,828</text>
+<rect x="939" y="282" width="164.08695652173913" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="1109.086956521739" y="296" font-size="13" font-weight="500" fill="#eef3fb">4,440</text>
+<rect x="939" y="320" width="7.317391304347826" height="19" rx="3" fill="#5a6a8a" opacity="0.7"/>
+<text x="952.3173913043478" y="334" font-size="13" font-weight="500" fill="#eef3fb">198</text>
+</g></svg>
+  </div>
+  <div class="foot">24 / 26</div>
+</div>
+</body></html>

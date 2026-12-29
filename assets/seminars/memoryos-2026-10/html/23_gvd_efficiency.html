@@ -77,21 +77,10 @@
   .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
 </style></head>
 <body>
-<!-- notes:
-왼쪽: GVD(쉬운 쪽) 표. 모든 방법이 높지만 MemoryOS 가 두 백본 모두 세 지표 1위. GPT-4o-mini 에서 A-Mem 대비 +3.2/+5.4/+1.0%.
-오른쪽: 비용. x=응답당 꺼내 오는 토큰(로그), y=평균 F1, 원 크기=LLM 호출 수.
-MemGPT 는 토큰을 16,977개 쓰고도 F1 29, A-Mem* 는 호출 13번. MemoryOS 는 3,874 토큰·4.9회 호출로 F1 36.23: 오른쪽 위가 아니라 "위쪽 가운데"에 있는 점.
--->
 <div class="slide">
   <h1>Results on GVD and Efficiency</h1>
   <div class="body">
-    <!-- optional: one image/diagram (inline <svg>) -->
-    <!-- then bullets (keyword phrases):
-    <ul>
-      <li><b>keyword</b> · short phrase</li>
-      <li>another phrase</li>
-    </ul> -->
-
+        
 <div class="two" style="grid-template-columns:1.02fr 1fr; align-items:start; gap:2cqw">
   <div><table style="font-size:1.32cqw">
 <tr><th>backbone</th><th>method</th><th class="num">Acc.</th><th class="num">Corr.</th><th class="num">Cohe.</th></tr>

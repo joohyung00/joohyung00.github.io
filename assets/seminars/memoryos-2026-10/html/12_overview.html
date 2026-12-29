@@ -77,24 +77,10 @@
   .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
 </style></head>
 <body>
-<!-- notes:
-덱의 탑 비주얼. Fig.1 을 왼쪽→오른쪽 세 저장소(STM 최근 턴 / MTM 토픽 폴더 / LPM 사용자·에이전트 페르소나) + 오른쪽 응답 생성으로 다시 그림. 위 네 칩이 논문의 네 모듈.
-step 1: 몇 주 뒤 "버거 추천?" 질의가 들어오고, (답한 뒤) 새 page 가 STM 큐 맨 위로 push.
-step 2: 큐가 7개를 넘으면 가장 오래된 p3 이 MTM 으로 흘러내리고, match score(의미 유사 + 키워드 겹침) > θ 인 폴더 "wetland park outing"(p1, p2 가 먼저 와 있음)에 합류. MTM 에는 큐에서 밀려난 page 만 있다. 폴더 요약은 LLM 이 갱신(분홍 L).
-step 3: 열(heat) > τ 인 폴더는 LPM 으로 승격되어 LLM 이 사실(User KB)·성향(User Traits)·에이전트가 한 일(Agent Traits)을 뽑아 넣음. 가장 차가운 폴더는 폴더 수가 꽉 차면 삭제.
-step 4: 매 질의마다 세 저장소에서 동시에 꺼냄: STM 전부, MTM 은 top-m 폴더 → top-k page, LPM 은 의미검색 top-10 + 프로필 전부. 한 프롬프트로 묶어 LLM 에 → "치즈버거… 운동 잊지 마세요".
-핵심 메시지: 저장·갱신·검색·생성이 한 루프로 매 턴 돈다.
--->
 <div class="slide anim">
   <h1>MemoryOS on the Running Example</h1>
   <div class="body">
-    <!-- optional: one image/diagram (inline <svg>) -->
-    <!-- then bullets (keyword phrases):
-    <ul>
-      <li><b>keyword</b> · short phrase</li>
-      <li>another phrase</li>
-    </ul> -->
-
+        
 <svg viewBox="0 0 1200 540">
   <defs>
     <marker id="aw" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa7c5"/></marker>
@@ -103,18 +89,15 @@ step 4: 매 질의마다 세 저장소에서 동시에 꺼냄: STM 전부, MTM �
     <marker id="ap" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c084fc"/></marker>
   </defs>
 
-  <!-- ===== step 0 · the three tiers + modules ===== -->
-  <g class="st" data-s="0">
-    <!-- module legend -->
-    <g font-size="12.5" font-weight="700" text-anchor="middle">
+    <g class="st" data-s="0">
+        <g font-size="12.5" font-weight="700" text-anchor="middle">
       <rect x="20" y="4" width="250" height="26" rx="13" fill="#161f35" stroke="#2a3a58"/><text x="145" y="22" fill="#eef3fb">storage · three tiers</text>
       <rect x="290" y="4" width="250" height="26" rx="13" fill="#161f35" stroke="#2a3a58"/><text x="415" y="22" fill="#eef3fb">updating · spill, promote, evict</text>
       <rect x="560" y="4" width="250" height="26" rx="13" fill="#161f35" stroke="#2a3a58"/><text x="685" y="22" fill="#eef3fb">retrieval · all three tiers</text>
       <rect x="830" y="4" width="350" height="26" rx="13" fill="#161f35" stroke="#2a3a58"/><text x="1005" y="22" fill="#eef3fb">generation · one prompt, one answer</text>
     </g>
 
-    <!-- STM -->
-    <rect x="20" y="48" width="240" height="392" rx="12" fill="#10233a" stroke="#7cc4ff" stroke-width="2"/>
+        <rect x="20" y="48" width="240" height="392" rx="12" fill="#10233a" stroke="#7cc4ff" stroke-width="2"/>
     <text x="140" y="74" fill="#7cc4ff" font-size="15" font-weight="800" text-anchor="middle">STM · recent turns</text>
     <text x="140" y="92" fill="#5a6a8a" font-size="11.5" text-anchor="middle">fixed-length queue of 7 pages</text>
     <g font-size="12" fill="#eef3fb">
@@ -128,28 +111,24 @@ step 4: 매 질의마다 세 저장소에서 동시에 꺼냄: STM 전부, MTM �
     </g>
     <text x="140" y="420" fill="#5a6a8a" font-size="11.5" text-anchor="middle">newest on top · oldest at the bottom</text>
 
-    <!-- MTM -->
-    <rect x="300" y="48" width="320" height="392" rx="12" fill="#1d1630" stroke="#c084fc" stroke-width="2"/>
+        <rect x="300" y="48" width="320" height="392" rx="12" fill="#1d1630" stroke="#c084fc" stroke-width="2"/>
     <text x="460" y="74" fill="#c084fc" font-size="15" font-weight="800" text-anchor="middle">MTM · topic folders</text>
     <text x="460" y="92" fill="#5a6a8a" font-size="11.5" text-anchor="middle">pages on one topic + summary · heat per folder</text>
-    <!-- folder A -->
-    <rect x="318" y="104" width="284" height="96" rx="8" fill="#161f35" stroke="#c084fc"/>
+        <rect x="318" y="104" width="284" height="96" rx="8" fill="#161f35" stroke="#c084fc"/>
     <text x="330" y="124" fill="#eef3fb" font-size="12.5" font-weight="700">wetland park outing</text>
     <text x="330" y="142" fill="#9aa7c5" font-size="11.5">summary · keywords {park, run, squirrels}</text>
     <g font-size="11" text-anchor="middle"><rect x="330" y="152" width="34" height="20" rx="5" fill="#0f1525" stroke="#3a4a6a"/><text x="347" y="166" fill="#9aa7c5">p1</text>
       <rect x="370" y="152" width="34" height="20" rx="5" fill="#0f1525" stroke="#3a4a6a"/><text x="387" y="166" fill="#9aa7c5">p2</text></g>
     <rect x="548" y="112" width="12" height="80" rx="3" fill="#0f1525" stroke="#3a4a6a"/><rect x="548" y="132" width="12" height="60" rx="3" fill="#ff7b72"/>
     <text x="580" y="130" fill="#9aa7c5" font-size="11" text-anchor="middle">heat</text><text x="580" y="160" fill="#ff7b72" font-size="11.5" font-weight="700" text-anchor="middle">hot</text>
-    <!-- folder B -->
-    <rect x="318" y="212" width="284" height="96" rx="8" fill="#161f35" stroke="#5a4a7a"/>
+        <rect x="318" y="212" width="284" height="96" rx="8" fill="#161f35" stroke="#5a4a7a"/>
     <text x="330" y="232" fill="#eef3fb" font-size="12.5" font-weight="700">work deadlines</text>
     <text x="330" y="250" fill="#9aa7c5" font-size="11.5">summary · keywords {report, deadline}</text>
     <g font-size="11" text-anchor="middle"><rect x="330" y="260" width="34" height="20" rx="5" fill="#0f1525" stroke="#3a4a6a"/><text x="347" y="274" fill="#9aa7c5">p−4</text>
       <rect x="370" y="260" width="34" height="20" rx="5" fill="#0f1525" stroke="#3a4a6a"/><text x="387" y="274" fill="#9aa7c5">p−3</text></g>
     <rect x="548" y="220" width="12" height="80" rx="3" fill="#0f1525" stroke="#3a4a6a"/><rect x="548" y="262" width="12" height="38" rx="3" fill="#ffc06b"/>
     <text x="580" y="268" fill="#ffc06b" font-size="11.5" font-weight="700" text-anchor="middle">warm</text>
-    <!-- folder C -->
-    <rect x="318" y="320" width="284" height="96" rx="8" fill="#161f35" stroke="#5a4a7a"/>
+        <rect x="318" y="320" width="284" height="96" rx="8" fill="#161f35" stroke="#5a4a7a"/>
     <text x="330" y="340" fill="#eef3fb" font-size="12.5" font-weight="700">old laptop issue</text>
     <text x="330" y="358" fill="#9aa7c5" font-size="11.5">summary · keywords {laptop, battery}</text>
     <g font-size="11" text-anchor="middle"><rect x="330" y="368" width="34" height="20" rx="5" fill="#0f1525" stroke="#3a4a6a"/><text x="347" y="382" fill="#9aa7c5">p−9</text></g>
@@ -157,8 +136,7 @@ step 4: 매 질의마다 세 저장소에서 동시에 꺼냄: STM 전부, MTM �
     <text x="580" y="376" fill="#5a6a8a" font-size="11.5" font-weight="700" text-anchor="middle">cold</text>
     <text x="460" y="432" fill="#5a6a8a" font-size="11.5" text-anchor="middle">up to 2000 folders</text>
 
-    <!-- LPM -->
-    <rect x="660" y="48" width="260" height="392" rx="12" fill="#0f2a1c" stroke="#7ee787" stroke-width="2"/>
+        <rect x="660" y="48" width="260" height="392" rx="12" fill="#0f2a1c" stroke="#7ee787" stroke-width="2"/>
     <text x="790" y="74" fill="#7ee787" font-size="15" font-weight="800" text-anchor="middle">LPM · who they are</text>
     <text x="790" y="92" fill="#5a6a8a" font-size="11.5" text-anchor="middle">user persona · agent persona</text>
     <rect x="676" y="104" width="228" height="196" rx="8" fill="#161f35" stroke="#3a6a4a"/>
@@ -173,15 +151,13 @@ step 4: 매 질의마다 세 저장소에서 동시에 꺼냄: STM 전부, MTM �
     <text x="688" y="354" fill="#eef3fb" font-size="12">Profile <tspan fill="#5a6a8a">· assistant role</tspan></text>
     <text x="688" y="384" fill="#eef3fb" font-size="12">Traits <tspan fill="#5a6a8a">· what it did for the user</tspan></text>
 
-    <!-- generation box -->
-    <rect x="960" y="158" width="220" height="282" rx="12" fill="#2b2413" stroke="#ffc06b" stroke-width="2"/>
+        <rect x="960" y="158" width="220" height="282" rx="12" fill="#2b2413" stroke="#ffc06b" stroke-width="2"/>
     <text x="1070" y="184" fill="#ffc06b" font-size="15" font-weight="800" text-anchor="middle">Response Generation</text>
     <rect x="976" y="200" width="188" height="120" rx="8" fill="#161f35" stroke="#3a4a6a" stroke-dasharray="4 3"/>
     <text x="1070" y="222" fill="#9aa7c5" font-size="12" text-anchor="middle">prompt</text>
   </g>
 
-  <!-- ===== step 1 · query arrives, new page pushed ===== -->
-  <g class="st" data-s="1">
+    <g class="st" data-s="1">
     <rect x="960" y="48" width="220" height="86" rx="12" fill="#2b2413" stroke="#ffc06b" stroke-width="2"/>
     <text x="1070" y="70" fill="#ffc06b" font-size="12.5" font-weight="700" text-anchor="middle">query · a few weeks later</text>
     <text x="1070" y="92" fill="#eef3fb" font-size="12.5" text-anchor="middle">"I feel like eating a burger,</text>
@@ -194,8 +170,7 @@ step 4: 매 질의마다 세 저장소에서 동시에 꺼냄: STM 전부, MTM �
     <text x="655" y="43" fill="#ffc06b" font-size="11" text-anchor="middle">push the new page to STM (FIFO)</text>
   </g>
 
-  <!-- ===== step 2 · oldest page spills into a folder ===== -->
-  <g class="st" data-s="2">
+    <g class="st" data-s="2">
     <rect x="40" y="356" width="200" height="34" rx="6" fill="#0f1525" stroke="#c084fc" stroke-dasharray="4 3"/>
     <text x="52" y="378" fill="#5a6a8a" font-size="12">p3 → MTM</text>
     <path d="M240,373 L280,373 L280,176 L318,176" fill="none" stroke="#c084fc" stroke-width="2" marker-end="url(#ap)"/>
@@ -208,8 +183,7 @@ step 4: 매 질의마다 세 저장소에서 동시에 꺼냄: STM 전부, MTM �
     <circle cx="590" cy="190" r="7" fill="#ff8fd8"/><text x="590" y="194" fill="#0a0e1a" font-size="9" font-weight="800" text-anchor="middle">L</text>
   </g>
 
-  <!-- ===== step 3 · promote the hot folder, evict the cold one ===== -->
-  <g class="st" data-s="3">
+    <g class="st" data-s="3">
     <path d="M602,152 L640,152 L640,210 L676,210" fill="none" stroke="#7ee787" stroke-width="2" marker-end="url(#ag)"/>
     <rect x="606" y="166" width="70" height="34" rx="6" fill="#0a0e1a"/>
     <text x="641" y="180" fill="#7ee787" font-size="11.5" text-anchor="middle">heat > τ</text>
@@ -223,8 +197,7 @@ step 4: 매 질의마다 세 저장소에서 동시에 꺼냄: STM 전부, MTM �
     <text x="460" y="406" fill="#ff7b72" font-size="13.5" font-weight="800" text-anchor="middle">✗ evicted (coldest)</text>
   </g>
 
-  <!-- ===== step 4 · retrieve from all three tiers, answer ===== -->
-  <g class="st" data-s="4">
+    <g class="st" data-s="4">
     <line x1="140" y1="440" x2="140" y2="476" stroke="#ffc06b" stroke-width="2" stroke-dasharray="5 4"/>
     <line x1="460" y1="440" x2="460" y2="476" stroke="#ffc06b" stroke-width="2" stroke-dasharray="5 4"/>
     <line x1="790" y1="440" x2="790" y2="476" stroke="#ffc06b" stroke-width="2" stroke-dasharray="5 4"/>
@@ -251,8 +224,7 @@ step 4: 매 질의마다 세 저장소에서 동시에 꺼냄: STM 전부, MTM �
     <text x="988" y="406" fill="#eef3fb" font-size="11.5">hitting the gym!"</text>
   </g>
 
-  <!-- legend for LLM marker (always visible with base) -->
-  <g class="st" data-s="0">
+    <g class="st" data-s="0">
     <circle cx="1060" cy="520" r="7" fill="#ff8fd8"/><text x="1060" y="524" fill="#0a0e1a" font-size="9" font-weight="800" text-anchor="middle">L</text>
     <text x="1074" y="524" fill="#9aa7c5" font-size="11.5">= an LLM call</text>
   </g>

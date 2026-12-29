@@ -77,32 +77,20 @@
   .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
 </style></head>
 <body>
-<!-- notes:
-논문 §4.2 의 진단 그대로. ① MemGPT: OS 식 페이징은 있지만 평평한 FIFO 큐라 대화가 길어지면 토픽이 섞임. ② MemoryBank: 망각 곡선만으로는 관리가 안 됨, 전 벤치마크 최하위. ③ TiM: 생각을 저장하는 건 좋으나 단일 단계 해시 검색이라 토픽 간 의존을 못 살림. ④ A-Mem: 노트 링크 생성에 다단계 LLM 호출(응답당 13회)이라 느리고 오류가 누적.
-공통점: 각자 저장 구조·검색·갱신 중 한 축만 다룸. 네 축을 한 시스템으로 묶은 게 MemoryOS 의 출발점.
--->
 <div class="slide">
   <h1>Failure Modes of Existing Memory Methods</h1>
   <div class="body">
-    <!-- optional: one image/diagram (inline <svg>) -->
-    <!-- then bullets (keyword phrases):
-    <ul>
-      <li><b>keyword</b> · short phrase</li>
-      <li>another phrase</li>
-    </ul> -->
-
+        
 <svg viewBox="0 0 1200 540">
   <defs><marker id="ar7" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa7c5"/></marker></defs>
   <g font-size="13.5" fill="#eef3fb">
-    <!-- ① MemGPT -->
-    <rect x="20" y="10" width="570" height="210" rx="14" fill="#161f35" stroke="#2a3a58"/>
+        <rect x="20" y="10" width="570" height="210" rx="14" fill="#161f35" stroke="#2a3a58"/>
     <circle cx="50" cy="42" r="14" fill="#ff7b72"/><text x="50" y="47" font-size="14" font-weight="800" fill="#0a0e1a" text-anchor="middle">1</text>
     <text x="74" y="47" font-size="17" font-weight="800">MemGPT · flat FIFO queue</text>
     <text x="40" y="82" fill="#9aa7c5">pages of every topic share one queue,</text>
     <text x="40" y="104" fill="#9aa7c5">so topics mix as the dialogue grows</text>
     <text x="40" y="140" font-size="12.5" fill="#5a6a8a">OS-style paging, but no notion of a topic</text>
-    <!-- pictogram: one queue, mixed colors -->
-    <rect x="356" y="78" width="214" height="52" rx="8" fill="#0f1525" stroke="#3a4a6a"/>
+        <rect x="356" y="78" width="214" height="52" rx="8" fill="#0f1525" stroke="#3a4a6a"/>
     <g stroke-width="1.2">
       <rect x="366" y="88" width="22" height="32" rx="3" fill="#10233a" stroke="#7cc4ff"/>
       <rect x="392" y="88" width="22" height="32" rx="3" fill="#1d1630" stroke="#c084fc"/>
@@ -116,15 +104,13 @@
     <text x="463" y="152" font-size="12" fill="#ff7b72" text-anchor="middle">one queue · topics interleaved</text>
     <text x="463" y="172" font-size="12" fill="#5a6a8a" text-anchor="middle">oldest out, regardless of topic</text>
 
-    <!-- ② MemoryBank -->
-    <rect x="610" y="10" width="570" height="210" rx="14" fill="#161f35" stroke="#2a3a58"/>
+        <rect x="610" y="10" width="570" height="210" rx="14" fill="#161f35" stroke="#2a3a58"/>
     <circle cx="640" cy="42" r="14" fill="#ff7b72"/><text x="640" y="47" font-size="14" font-weight="800" fill="#0a0e1a" text-anchor="middle">2</text>
     <text x="664" y="47" font-size="17" font-weight="800">MemoryBank · decay alone</text>
     <text x="630" y="82" fill="#9aa7c5">a forgetting curve decides what fades,</text>
     <text x="630" y="104" fill="#9aa7c5">but nothing organizes or updates the rest</text>
     <text x="630" y="140" font-size="12.5" fill="#5a6a8a">worst scores of all compared methods</text>
-    <!-- pictogram: fading curve with pages -->
-    <line x1="950" y1="166" x2="1160" y2="166" stroke="#3a4a6a"/><line x1="950" y1="166" x2="950" y2="70" stroke="#3a4a6a"/>
+        <line x1="950" y1="166" x2="1160" y2="166" stroke="#3a4a6a"/><line x1="950" y1="166" x2="950" y2="70" stroke="#3a4a6a"/>
     <path d="M952,76 C990,150 1060,160 1158,164" fill="none" stroke="#ff7b72" stroke-width="2.2"/>
     <g font-size="11.5" text-anchor="middle">
       <rect x="958" y="80" width="26" height="20" rx="3" fill="#10233a" stroke="#7cc4ff"/>
@@ -134,15 +120,13 @@
     </g>
     <text x="1055" y="190" font-size="12" fill="#ff7b72" text-anchor="middle">strength only decays · no structure, no update</text>
 
-    <!-- ③ TiM -->
-    <rect x="20" y="240" width="570" height="210" rx="14" fill="#161f35" stroke="#2a3a58"/>
+        <rect x="20" y="240" width="570" height="210" rx="14" fill="#161f35" stroke="#2a3a58"/>
     <circle cx="50" cy="272" r="14" fill="#ff7b72"/><text x="50" y="277" font-size="14" font-weight="800" fill="#0a0e1a" text-anchor="middle">3</text>
     <text x="74" y="277" font-size="17" font-weight="800">TiM · single-stage hash retrieval</text>
     <text x="40" y="312" fill="#9aa7c5">one hash lookup returns similar thoughts,</text>
     <text x="40" y="334" fill="#9aa7c5">but cannot preserve cross-topic dependencies</text>
     <text x="40" y="370" font-size="12.5" fill="#5a6a8a">saving thoughts beats raw turns, retrieval is flat</text>
-    <!-- pictogram: two topic clusters, broken link -->
-    <g stroke-width="1.5">
+        <g stroke-width="1.5">
       <circle cx="400" cy="320" r="34" fill="#10233a" stroke="#7cc4ff"/>
       <circle cx="530" cy="320" r="34" fill="#1d1630" stroke="#c084fc"/>
     </g>
@@ -155,15 +139,13 @@
     <text x="465" y="386" font-size="12" fill="#ff7b72" text-anchor="middle">the link between topics is lost</text>
     <text x="465" y="406" font-size="12" fill="#5a6a8a" text-anchor="middle">one lookup, one bucket at a time</text>
 
-    <!-- ④ A-Mem -->
-    <rect x="610" y="240" width="570" height="210" rx="14" fill="#161f35" stroke="#2a3a58"/>
+        <rect x="610" y="240" width="570" height="210" rx="14" fill="#161f35" stroke="#2a3a58"/>
     <circle cx="640" cy="272" r="14" fill="#ff7b72"/><text x="640" y="277" font-size="14" font-weight="800" fill="#0a0e1a" text-anchor="middle">4</text>
     <text x="664" y="277" font-size="17" font-weight="800">A-Mem · heavy link generation</text>
     <text x="630" y="312" fill="#9aa7c5">every note needs multi-step LLM calls to link,</text>
     <text x="630" y="334" fill="#9aa7c5">which inflates latency and accumulates errors</text>
     <text x="630" y="370" font-size="12.5" fill="#5a6a8a">13.0 LLM calls per response (Table 3)</text>
-    <!-- pictogram: chain of 13 pink LLM calls -->
-    <g fill="#ff8fd8">
+        <g fill="#ff8fd8">
       <circle cx="960" cy="320" r="7"/><circle cx="978" cy="320" r="7"/><circle cx="996" cy="320" r="7"/><circle cx="1014" cy="320" r="7"/>
       <circle cx="1032" cy="320" r="7"/><circle cx="1050" cy="320" r="7"/><circle cx="1068" cy="320" r="7"/><circle cx="1086" cy="320" r="7"/>
       <circle cx="1104" cy="320" r="7"/><circle cx="1122" cy="320" r="7"/><circle cx="1140" cy="320" r="7"/><circle cx="1158" cy="320" r="7" opacity=".7"/>
@@ -175,8 +157,7 @@
     <text x="1068" y="370" font-size="12" fill="#5a6a8a" text-anchor="middle">rich graph, slow and fragile to build</text>
     <text x="1068" y="406" font-size="12" fill="#5a6a8a" text-anchor="middle">(MemoryOS: 4.9 calls)</text>
 
-    <!-- bottom band -->
-    <rect x="20" y="470" width="1160" height="58" rx="12" fill="rgba(255,123,114,.07)" stroke="#ff7b72"/>
+        <rect x="20" y="470" width="1160" height="58" rx="12" fill="rgba(255,123,114,.07)" stroke="#ff7b72"/>
     <text x="600" y="494" font-size="15" font-weight="700" fill="#ff7b72" text-anchor="middle">each method works on a single dimension in isolation · storage structure, retrieval mechanism, or update strategy</text>
     <text x="600" y="516" font-size="13.5" fill="#eef3fb" text-anchor="middle">no unified system that stores, updates, retrieves and generates together</text>
   </g>

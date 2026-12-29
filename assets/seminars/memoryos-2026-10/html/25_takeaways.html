@@ -77,22 +77,10 @@
   .ctrl button{ font:inherit; color:var(--accent); background:rgba(124,196,255,.1); border:1px solid var(--accent); border-radius:.6cqw; padding:.15cqw .8cqw; cursor:pointer; }
 </style></head>
 <body>
-<!-- notes:
-세 카드. ① 핵심 아이디어: 계층(최근 턴 → 토픽 폴더 → persona) + 폴더 배정(match score) + heat 승격/삭제. 모듈 넷이 한 루프.
-② 이득: LoCoMo 평균 F1 +49.11%, 가장 어려운 temporal +118.8%. ablation 은 MTM > LPM > chain. 프롬프트를 키운 게 아니라 정리를 잘한 것.
-③ 비용·한계: 응답당 4.9회 호출·3.9K 토큰(A-Mem* 13회, MemGPT 17K). 용량은 경험적(STM 7, 폴더 2000, τ=5), 겹치는 폴더 병합 없음, GVD 는 LLM 채점, A-Mem 보고치와 재구현치 격차.
-토론: heat 는 '자주 쓰인 것'을 보호하는데 관심사가 바뀌면 무엇을 잊을지 누가 정하나 · 90차원 trait 스키마가 다른 도메인에도 맞나.
--->
 <div class="slide">
   <h1>Takeaways</h1>
   <div class="body">
-    <!-- optional: one image/diagram (inline <svg>) -->
-    <!-- then bullets (keyword phrases):
-    <ul>
-      <li><b>keyword</b> · short phrase</li>
-      <li>another phrase</li>
-    </ul> -->
-
+        
 <div class="three" style="align-items:stretch;">
   <div class="card" style="border-color:rgba(192,132,252,.55);">
     <p style="font-size:1.9cqw; margin:0 0 .7cqw;"><b class="purple">Hierarchy, topic folders, heat</b></p>

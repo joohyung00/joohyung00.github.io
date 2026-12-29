@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>deletion-tuning — Accuracy Comparison Under SFT and SDFT</title>
+<style>
+  :root{                                  /* dark (default): the lilac navy, violet and sky */
+    --bg:#0b1020; --surround:#05070e;
+    --ink:#f1f4fc; --text:#d3daec; --muted:#9aa7c5; --dim:#66759a;
+    --line:#3b4a70; --hair:#1e2946; --wash:#121a30; --box:#161f37; --mid:#46557a; --deep:#93a0bf;
+    --accent:#c084fc; --accent2:#7cc4ff; --c3:#ffc06b; --c4:#d34a9a; --c5:#4cf0c2; --alert:#ff7b72;
+    --part-bg:#161f37; --part-ink:#f1f4fc; --part-a:#c084fc; --part-b:#7cc4ff;
+  }
+  :root[data-mode="light"]{               /* light: white paper, navy ink, the same two hues deepened */
+    --bg:#ffffff; --surround:#e3e2ec;
+    --ink:#161a36; --text:#2a2f4c; --muted:#5c6382; --dim:#949ab4;
+    --line:#aaafc8; --hair:#e1e2ee; --wash:#f3f2fa; --box:#ffffff; --mid:#bcc0d5; --deep:#6c7290;
+    --accent:#7c3aed; --accent2:#10568c; --c3:#c17f21; --c4:#d470b5; --c5:#1c9273; --alert:#af2934;
+    --part-bg:#1b1f45; --part-ink:#ffffff; --part-a:#c084fc; --part-b:#7cc4ff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:var(--surround); display:grid; place-items:center; min-height:100vh;
+    font-family:Calibri,Carlito,"Segoe UI","Helvetica Neue","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    color:var(--text); -webkit-font-smoothing:antialiased;
+  }
+  .slide{
+    width:min(100vw,177.78vh); aspect-ratio:16/9;
+    container-type:size; position:relative; overflow:hidden; background:var(--bg);
+    display:flex; flex-direction:column; padding:4.2cqw 5.2cqw 5cqw;
+    font-size:2cqw; line-height:1.35; word-break:keep-all;
+  }
+  /* ---- title: plain text over a hairline; the short violet-to-sky stroke is the theme's one signature ---- */
+  h1{ margin:0 0 2cqw; padding-bottom:1.15cqw; font-size:3.2cqw; font-weight:700; color:var(--ink); line-height:1.15; letter-spacing:-.01em;
+      border-bottom:1px solid var(--hair); position:relative; }
+  h1::after{ content:""; position:absolute; left:0; bottom:-.16cqw; width:7.5cqw; height:.3cqw; border-radius:.3cqw;
+      background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .body{ flex:1; min-height:0; display:flex; flex-direction:column; gap:1.5cqw; }
+  p{ margin:0; }
+  b,strong{ font-weight:700; color:var(--ink); }
+  .muted{ color:var(--muted); } .dim{ color:var(--dim); }
+  /* ---- colour = identity: a hue class picks --c (and its wash --cw); every coloured mark below reads them ---- */
+  .on,.c1{ --c:var(--accent); } .on2,.c2{ --c:var(--accent2); } .c3{ --c:var(--c3); } .c4{ --c:var(--c4); } .c5,.ok{ --c:var(--c5); } .bad{ --c:var(--alert); }
+  :is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ --cw:color-mix(in srgb, var(--c) 17%, var(--bg)); color:var(--c); }
+  /* ---- the figure fills what is left under the title (no floating picture in a void) ---- */
+  .fig{ flex:1; min-height:0; }
+  .fig > svg{ width:100%; height:100%; display:block; }
+  svg text{ font-family:inherit; }
+  .cols{ flex:1; min-height:0; display:grid; grid-template-columns:var(--cols,3fr 2fr); gap:3.2cqw; align-items:stretch; }
+  .cols > *{ min-height:0; min-width:0; }
+  /* ---- one conclusion line (optional, not on every slide) ---- */
+  .take{ margin-top:auto; border-top:1px solid var(--hair); padding-top:1.1cqw; font-size:2.15cqw; color:var(--ink); }
+  .cap{ font-size:1.45cqw; color:var(--muted); }                       /* legend / basis line only */
+  ul{ margin:0; padding-left:1.7cqw; list-style:none; }
+  ul li{ position:relative; margin:.6cqw 0; }
+  ul li::before{ content:"•"; position:absolute; left:-1.5cqw; color:var(--accent); }
+  /* ---- SVG vocabulary: use these classes instead of hex colours ---- */
+  svg .bx{ fill:var(--box); stroke:var(--line); stroke-width:1.5; rx:7px; }     /* an ordinary box: thin line, barely rounded */
+  svg .bx.ctx{ fill:var(--wash); stroke:none; }                        /* context / container: a flat area */
+  svg .bx:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--cw); stroke:var(--c); stroke-width:2.5; }      /* a box that carries a hue */
+  svg .ar{ fill:none; stroke:var(--deep); stroke-width:1.6; marker-end:url(#ah); }
+  svg .ar:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ stroke:var(--c); stroke-width:2.4; }
+  svg .ah, svg .ah-on{ fill:context-stroke; }                          /* the arrowhead takes its line's colour */
+  svg .t{ fill:var(--ink); font-size:20px; }                           /* label */
+  svg .t.s{ fill:var(--muted); font-size:17px; }                       /* structural sub-label, legend */
+  svg .t.l{ font-size:24px; } svg .t.b{ font-weight:700; }
+  svg .t:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--c); font-weight:700; }
+  svg .t.m{ text-anchor:middle; } svg .t.e{ text-anchor:end; }
+  svg .ax{ stroke:var(--deep); stroke-width:1.5; fill:none; }          /* chart axis: left and bottom only */
+  svg .grid{ stroke:var(--hair); stroke-width:1; }
+  svg .ln{ fill:none; stroke-width:2.2; stroke:var(--deep); }          /* a series that is context */
+  svg .ln.ref{ stroke:var(--ink); } svg .ln.soft{ stroke:var(--dim); }
+  svg .ln:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ stroke:var(--c); stroke-width:2.8; }                /* a series with an identity */
+  svg .ln.on{ stroke-width:3.4; }                                      /* ours: a little heavier */
+  svg .ln.null{ stroke:var(--dim); stroke-width:1.6; stroke-dasharray:6 5; }
+  svg .f{ fill:var(--mid); } svg .f.deep{ fill:var(--deep); } svg .f.ink{ fill:var(--ink); }
+  svg .f:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ fill:var(--c); } svg .lo{ opacity:.42; }             /* lo: a lighter mark of the same thing (e.g. training vs dev) */
+  /* ---- table: rules above and below, no vertical lines, no filled header ---- */
+  table{ width:100%; border-collapse:collapse; font-size:1.95cqw; font-variant-numeric:tabular-nums; }
+  thead th{ text-align:left; font-weight:700; color:var(--ink); padding:.7cqw 1.2cqw; border-top:.2cqw solid var(--deep); border-bottom:.1cqw solid var(--deep); }
+  tbody td{ padding:.6cqw 1.2cqw; border-bottom:1px solid var(--hair); }
+  tbody tr:last-child td{ border-bottom:.2cqw solid var(--deep); }
+  th.n,td.n{ text-align:right; }
+  tbody tr.rule td{ border-top:.1cqw solid var(--deep); }              /* start of a new group of rows */
+  tbody tr:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad) td{ color:var(--c); font-weight:700; background:var(--cw); }       /* a row with an identity (ours: on) */
+  td.best{ font-weight:700; color:var(--ink); }
+  /* ---- verbatim excerpt: a real prompt, log line, question, answer ---- */
+  .excerpt{ font-family:"SF Mono",Menlo,Consolas,"Liberation Mono","DejaVu Sans Mono",monospace; font-size:1.5cqw; line-height:1.5; white-space:pre-wrap;
+            background:var(--wash); border-left:.3cqw solid var(--line); border-radius:0 .5cqw .5cqw 0; padding:1.2cqw 1.6cqw; }
+  .excerpt, .excerpt:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ color:var(--text); }
+  .excerpt:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ border-left-color:var(--c); }                      /* whose excerpt it is */
+  .excerpt mark{ background:var(--cw, color-mix(in srgb, var(--accent) 17%, var(--bg))); color:var(--c, var(--accent)); font-weight:700; padding:0 .2cqw; }
+  .src{ font-size:1.35cqw; color:var(--muted); margin-top:.5cqw; }     /* where the excerpt comes from */
+  /* ---- numbers as the subject: rows of number + phrase ---- */
+  .facts{ display:grid; grid-template-columns:max-content 1fr; column-gap:3.4cqw; align-items:baseline; }
+  .facts > .k{ font-size:3.6cqw; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; padding:1.5cqw 0; border-top:1px solid var(--hair); white-space:nowrap; }
+  .facts > .v{ font-size:2.2cqw; padding:1.5cqw 0; border-top:1px solid var(--hair); }
+  .facts > .k:first-child, .facts > .k:first-child + .v{ border-top:none; }
+  .facts > .k:is(.on,.on2,.c1,.c2,.c3,.c4,.c5,.ok,.bad){ color:var(--c); }
+  .facts.fill{ flex:1; min-height:0; grid-auto-rows:1fr; overflow:hidden; }       /* a slide that is only these rows: they share the page height */
+  .facts.fill > .k, .facts.fill > .v{ border-top:none; align-self:center; }
+  .facts.fill > .k{ align-self:stretch; display:flex; align-items:center; position:relative; }
+  .facts.fill > .k::before{ content:""; position:absolute; left:0; top:0; width:100cqw; border-top:1px solid var(--hair); }
+  .facts.fill > .k:first-child::before{ display:none; }
+  /* ---- click steps (optional): data-s="1|2|…" appears on click / →. ?all=1 shows everything ---- */
+  .slide.anim [data-s]{ visibility:hidden; } .slide.anim [data-s].shown{ visibility:visible; }
+  /* ---- footer: page number only ---- */
+  .foot{ position:absolute; right:5.2cqw; bottom:2.1cqw; font-size:1.3cqw; color:var(--dim); font-variant-numeric:tabular-nums; }
+</style><style>
+  .mx,.mv{ font-family:"STIX Two Text","STIX Two Math","Latin Modern Roman","Cambria Math",Cambria,"Times New Roman","Liberation Serif","DejaVu Serif",serif; }
+  .mv{ font-style:italic; font-size:1.08em; }
+  .crumb{ font-size:1.45cqw; color:var(--muted); margin:-1.7cqw 0 .7cqw; }
+  .crumb b{ color:var(--ink); font-weight:700; }
+  .take b.on{ color:var(--accent); }
+  .srcl{ position:absolute; left:5.2cqw; bottom:2.1cqw; font-size:1.3cqw; color:var(--dim); }
+  .pfig{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:.5cqw 0; }
+  .pfig img{ display:block; max-width:100%; max-height:100%; background:white; }
+  :root[data-mode="dark"] .pfig img{ padding:.8cqw; }
+  .nums{ display:grid; grid-template-columns:repeat(var(--n,3),1fr); column-gap:3cqw; border-top:1px solid var(--hair); padding-top:1.1cqw; }
+  .nums .k{ font-size:3cqw; font-weight:700; color:var(--ink); line-height:1.15; font-variant-numeric:tabular-nums; }
+  .nums .k.on{ color:var(--accent); } .nums .k.bad{ color:var(--alert); }
+  .nums .v{ font-size:1.75cqw; color:var(--muted); }
+  .st{ opacity:0; transition:opacity .3s; }
+  .st.shown{ opacity:1; }
+  .slide.anim{ cursor:pointer; }
+  .ctrl{ position:absolute; left:50%; transform:translateX(-50%); bottom:1.8cqw; display:flex; gap:.8cqw; align-items:center; font-size:1.3cqw; color:var(--dim); }
+  .ctrl button{ font:inherit; color:var(--muted); background:none; border:1px solid var(--line); padding:.1cqw .8cqw; cursor:pointer; }
+</style>
+<script>(function(){var m=/[?&]mode=(dark|light)/.exec(location.search);if(m)document.documentElement.setAttribute('data-mode',m[1]);})();</script><style>
+  .cond{ position:absolute; top:2.55cqw; right:5.2cqw; display:flex; align-items:center; gap:.45cqw; font-size:1.25cqw; line-height:1.2; }
+  .cond .cs{ font-weight:700; color:var(--ink); margin-left:.9cqw; }
+  .cond .cs:first-child{ margin-left:0; }
+  .cond .ct{ padding:.12cqw .6cqw; border:1px solid var(--line); border-radius:.3cqw; background:var(--bg); color:var(--ink); white-space:nowrap; }
+</style></head>
+<body>
+<div class="slide">
+  <div class="crumb"><b>4. Experiments</b> / Q1 · Does deletion alone match FFT?</div>
+  <div class="cond"><span class="cs">SFT</span><span class="ct">MMLU-Pro</span><span class="ct">BBEH</span><span class="cs">SDFT</span><span class="ct">ToolAlpaca</span><span class="ct">SciKnowEval</span></div>
+  <h1>Accuracy Comparison Under SFT and SDFT</h1>
+  <div class="body">
+    <div class="fig">
+<svg viewBox="0 0 1200 500">
+<rect x="66" y="9" width="14" height="14" rx="2" fill="var(--mid)"/><text x="86" y="21" font-size="13" fill="var(--muted)" font-weight="400">Base</text><rect x="137.12" y="9" width="14" height="14" rx="2" fill="var(--accent2)"/><text x="157.12" y="21" font-size="13" fill="var(--muted)" font-weight="400">FFT</text><rect x="200.96" y="9" width="14" height="14" rx="2" fill="var(--accent)"/><text x="220.96" y="21" font-size="13" fill="var(--accent)" font-weight="700">Deletion Tuning</text>
+<text x="423" y="64" font-size="17" font-weight="700" fill="var(--ink)" text-anchor="middle">SFT · Llama</text>
+<line x1="80" y1="384.0" x2="766" y2="384.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="70" y="388.0" font-size="12" fill="var(--dim)" text-anchor="end">0</text>
+<line x1="80" y1="326.4" x2="766" y2="326.4" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="70" y="330.4" font-size="12" fill="var(--dim)" text-anchor="end">5</text>
+<line x1="80" y1="268.8" x2="766" y2="268.8" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="70" y="272.8" font-size="12" fill="var(--dim)" text-anchor="end">10</text>
+<line x1="80" y1="211.2" x2="766" y2="211.2" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="70" y="215.2" font-size="12" fill="var(--dim)" text-anchor="end">15</text>
+<line x1="80" y1="153.6" x2="766" y2="153.6" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="70" y="157.6" font-size="12" fill="var(--dim)" text-anchor="end">20</text>
+<line x1="80" y1="96.0" x2="766" y2="96.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="70" y="100.0" font-size="12" fill="var(--dim)" text-anchor="end">25</text>
+<text x="36" y="240" font-size="13" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 36 240)">accuracy (%)</text>
+<rect x="96" y="264.5" width="38" height="119.5" rx="3" fill="var(--mid)"/>
+<rect x="140" y="188.5" width="38" height="195.5" rx="3" fill="var(--accent2)"/>
+<text x="159.0" y="181.5" font-size="13" font-weight="400" fill="var(--accent2)" text-anchor="middle">16.97</text>
+<rect x="184" y="169.5" width="38" height="214.5" rx="3" fill="var(--accent)"/>
+<text x="203.0" y="162.5" font-size="13" font-weight="800" fill="var(--accent)" text-anchor="middle">18.62</text>
+<text x="159.0" y="408" font-size="14" font-weight="400" fill="var(--muted)" text-anchor="middle">Llama1B</text>
+<text x="159.0" y="429" font-size="12" text-anchor="middle"><tspan fill="var(--accent)" font-weight="700">1.0 MB</tspan><tspan fill="var(--dim)"> vs </tspan><tspan fill="var(--accent2)">4,714 MB</tspan></text>
+<rect x="260" y="238.5" width="38" height="145.5" rx="3" fill="var(--mid)"/>
+<rect x="304" y="139.9" width="38" height="244.1" rx="3" fill="var(--accent2)"/>
+<text x="323.0" y="132.9" font-size="13" font-weight="400" fill="var(--accent2)" text-anchor="middle">21.19</text>
+<rect x="348" y="127.3" width="38" height="256.7" rx="3" fill="var(--accent)"/>
+<text x="367.0" y="120.3" font-size="13" font-weight="800" fill="var(--accent)" text-anchor="middle">22.28</text>
+<text x="323.0" y="408" font-size="14" font-weight="400" fill="var(--muted)" text-anchor="middle">Llama3B</text>
+<text x="323.0" y="429" font-size="12" text-anchor="middle"><tspan fill="var(--accent)" font-weight="700">3.1 MB</tspan><tspan fill="var(--dim)"> vs </tspan><tspan fill="var(--accent2)">12,256 MB</tspan></text>
+<rect x="460" y="359.0" width="38" height="25.0" rx="3" fill="var(--mid)"/>
+<rect x="504" y="287.8" width="38" height="96.2" rx="3" fill="var(--accent2)"/>
+<text x="523.0" y="280.8" font-size="13" font-weight="400" fill="var(--accent2)" text-anchor="middle">8.35</text>
+<rect x="548" y="318.9" width="38" height="65.1" rx="3" fill="var(--accent)"/>
+<text x="567.0" y="311.9" font-size="13" font-weight="800" fill="var(--accent)" text-anchor="middle">5.65</text>
+<text x="523.0" y="408" font-size="14" font-weight="400" fill="var(--muted)" text-anchor="middle">Llama1B</text>
+<text x="523.0" y="429" font-size="12" text-anchor="middle"><tspan fill="var(--accent)" font-weight="700">1.0 MB</tspan><tspan fill="var(--dim)"> vs </tspan><tspan fill="var(--accent2)">4,714 MB</tspan></text>
+<rect x="624" y="281.8" width="38" height="102.2" rx="3" fill="var(--mid)"/>
+<rect x="668" y="252.8" width="38" height="131.2" rx="3" fill="var(--accent2)"/>
+<text x="687.0" y="245.8" font-size="13" font-weight="400" fill="var(--accent2)" text-anchor="middle">11.39</text>
+<rect x="712" y="252.8" width="38" height="131.2" rx="3" fill="var(--accent)"/>
+<text x="731.0" y="245.8" font-size="13" font-weight="800" fill="var(--accent)" text-anchor="middle">11.39</text>
+<text x="687.0" y="408" font-size="14" font-weight="400" fill="var(--muted)" text-anchor="middle">Llama3B</text>
+<text x="687.0" y="429" font-size="12" text-anchor="middle"><tspan fill="var(--accent)" font-weight="700">3.1 MB</tspan><tspan fill="var(--dim)"> vs </tspan><tspan fill="var(--accent2)">12,256 MB</tspan></text>
+<path d="M96,442 v6 H386 v-6" fill="none" stroke="var(--dim)" stroke-width="1.2"/>
+<text x="241.0" y="470" font-size="15" font-weight="700" fill="var(--ink)" text-anchor="middle">MMLU-Pro</text>
+<path d="M460,442 v6 H750 v-6" fill="none" stroke="var(--dim)" stroke-width="1.2"/>
+<text x="605.0" y="470" font-size="15" font-weight="700" fill="var(--ink)" text-anchor="middle">BBEH</text>
+<line x1="80" y1="384" x2="766" y2="384" stroke="var(--dim)" stroke-width="1.5"/>
+<text x="1016" y="64" font-size="17" font-weight="700" fill="var(--ink)" text-anchor="middle">SDFT · Qwen7B</text>
+<line x1="852" y1="384.0" x2="1180" y2="384.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="842" y="388.0" font-size="12" fill="var(--dim)" text-anchor="end">0</text>
+<line x1="852" y1="312.0" x2="1180" y2="312.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="842" y="316.0" font-size="12" fill="var(--dim)" text-anchor="end">20</text>
+<line x1="852" y1="240.0" x2="1180" y2="240.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="842" y="244.0" font-size="12" fill="var(--dim)" text-anchor="end">40</text>
+<line x1="852" y1="168.0" x2="1180" y2="168.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="842" y="172.0" font-size="12" fill="var(--dim)" text-anchor="end">60</text>
+<line x1="852" y1="96.0" x2="1180" y2="96.0" stroke="color-mix(in srgb, var(--line) 55%, var(--bg))" stroke-width="1"/>
+<text x="842" y="100.0" font-size="12" fill="var(--dim)" text-anchor="end">80</text>
+<text x="808" y="240" font-size="13" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 808 240)">accuracy (%)</text>
+<rect x="868" y="235.5" width="38" height="148.5" rx="3" fill="var(--mid)"/>
+<rect x="912" y="139.1" width="38" height="244.9" rx="3" fill="var(--accent2)"/>
+<text x="931.0" y="132.1" font-size="13" font-weight="400" fill="var(--accent2)" text-anchor="middle">68.04</text>
+<rect x="956" y="135.3" width="38" height="248.7" rx="3" fill="var(--accent)"/>
+<text x="975.0" y="128.3" font-size="13" font-weight="800" fill="var(--accent)" text-anchor="middle">69.07</text>
+<text x="931.0" y="408" font-size="15" font-weight="700" fill="var(--ink)" text-anchor="middle">ToolAlpaca</text>
+<text x="931.0" y="429" font-size="12" text-anchor="middle"><tspan fill="var(--accent)" font-weight="700">27.1 MB</tspan><tspan fill="var(--dim)"> vs </tspan><tspan fill="var(--accent2)">29,051 MB</tspan></text>
+<rect x="1038" y="267.5" width="38" height="116.5" rx="3" fill="var(--mid)"/>
+<rect x="1082" y="127.7" width="38" height="256.3" rx="3" fill="var(--accent2)"/>
+<text x="1101.0" y="120.7" font-size="13" font-weight="400" fill="var(--accent2)" text-anchor="middle">71.20</text>
+<rect x="1126" y="129.8" width="38" height="254.2" rx="3" fill="var(--accent)"/>
+<text x="1145.0" y="122.8" font-size="13" font-weight="800" fill="var(--accent)" text-anchor="middle">70.61</text>
+<text x="1101.0" y="408" font-size="15" font-weight="700" fill="var(--ink)" text-anchor="middle">Science</text>
+<text x="1101.0" y="429" font-size="12" text-anchor="middle"><tspan fill="var(--accent)" font-weight="700">47.1 MB</tspan><tspan fill="var(--dim)"> vs </tspan><tspan fill="var(--accent2)">29,051 MB</tspan></text>
+<line x1="852" y1="384" x2="1180" y2="384" stroke="var(--dim)" stroke-width="1.5"/>
+</svg>
+</div>
+<p class="take">Also <b class="on">on par with FFT</b> under SFT (3B) and SDFT (7B)</p>
+  </div>
+  <div class="srcl">Lu et al., NeurIPS 2026 · Tables 5, 6</div>
+  <div class="foot">22 / 27</div>
+</div>
+</body></html>
