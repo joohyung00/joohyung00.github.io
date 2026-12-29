@@ -28,9 +28,9 @@ final look stays slides/NN.webp, slides.pdf keeps only the final pages, and meta
 Then add/adjust the entry in build/content/talks.yml and run `python build/build.py`.
 
 Needs: soffice (LibreOffice, only for .pptx input), pdftoppm (poppler), Pillow.
-Font note: PowerPoint decks set in Calibri/Consolas render faithfully only if metric-compatible
-fonts are installed (Carlito, Inconsolata via ~/.config/fontconfig/fonts.conf aliases); exporting the
-PDF from PowerPoint and passing the .pdf here avoids the issue entirely.
+Font note: best is a PDF exported from PowerPoint itself (pass the .pdf). For .pptx input build/fonts.conf maps
+the Office fonts to metric-compatible or close ones (Carlito, Inconsolata, Noto Sans CJK KR); a font missing
+there becomes DejaVu Sans, which is wider and makes text wrap and overlap. 3-D rotated shapes are drawn flat.
 """
 import argparse, glob, json, os, shutil, subprocess, sys, tempfile
 
@@ -38,11 +38,46 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 
+def emf_pdf_to_png(src, workdir):
+    """PowerPoint for Mac pastes a PDF figure as an EMF that carries the PDF inside; LibreOffice draws nothing for it.
+    Returns a copy of the deck in which such figures are PNGs made from that PDF (or src when there are none)."""
+    import zipfile
+    zin, new = zipfile.ZipFile(src), {}
+    for n in zin.namelist():
+        if n.lower().endswith(".emf"):
+            b = zin.read(n); i, j = b.find(b"%PDF"), b.rfind(b"%%EOF")
+            if 0 <= i < j:
+                stem = os.path.join(workdir, os.path.basename(n))
+                with open(stem + ".pdf", "wb") as f:
+                    f.write(b[i:j + 5])
+                subprocess.run(["pdftoppm", "-singlefile", "-png", "-scale-to", "3200", stem + ".pdf", stem], check=True)
+                new[n] = stem + ".png"
+    if not new:
+        return src
+    dst = os.path.join(workdir, "emf_" + os.path.basename(src))
+    with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as z:
+        for n in zin.namelist():
+            d = zin.read(n)
+            if n in new:
+                z.write(new[n], n + ".png"); continue
+            if n.endswith(".rels"):
+                for e in new:
+                    d = d.replace(os.path.basename(e).encode() + b'"', os.path.basename(e).encode() + b'.png"')
+            if n == "[Content_Types].xml" and b'Extension="png"' not in d:
+                d = d.replace(b"<Default ", b'<Default Extension="png" ContentType="image/png"/><Default ', 1)
+            z.writestr(n, d)
+    print(f"{len(new)} EMF figure(s) redrawn from the PDF inside")
+    return dst
+
+
 def to_pdf(src, workdir):
     if src.lower().endswith(".pdf"):
         return src
-    subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", workdir, src],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if src.lower().endswith(".pptx"):
+        src = emf_pdf_to_png(src, workdir)
+    subprocess.run(["soffice", f"-env:UserInstallation=file://{workdir}/lo", "--headless", "--convert-to", "pdf", "--outdir", workdir, src],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                   env={**os.environ, "FONTCONFIG_FILE": os.path.join(HERE, "fonts.conf")})
     out = os.path.join(workdir, os.path.splitext(os.path.basename(src))[0] + ".pdf")
     if not os.path.exists(out):
         sys.exit(f"soffice did not produce {out}")

@@ -8,7 +8,7 @@ What counts as a step: every click group in the slide's main animation sequence 
 mainSeq → one p:par per click) that contains an ENTRANCE or EXIT effect (presetClass entr/exit)
 targeting a shape (p:spTgt) or a paragraph range of a shape (p:txEl/p:pRg). Emphasis, motion-path
 and media effects are ignored (they end in the final look anyway). For a slide with K such clicks the
-output holds K+1 copies: state 0 (before any click) … state K (= the original slide, final look),
+output holds K+1 copies: state 0 (before any click) … state K (after the last click, exited shapes gone),
 in that order. Shapes not yet entered / already exited are REMOVED from the copy; not-yet-shown
 paragraphs are removed from their text body. All p:timing blocks are stripped from the output.
 
@@ -34,6 +34,7 @@ for pfx, uri in {"mc": "http://schemas.openxmlformats.org/markup-compatibility/2
                  "v": "urn:schemas-microsoft-com:vml", "o": "urn:schemas-microsoft-com:office:office"}.items():
     ET.register_namespace(pfx, uri)
 P, A = "{%s}" % NS["p"], "{%s}" % NS["a"]
+MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 
 
 def _xml(el):
@@ -106,6 +107,10 @@ def shape_elems(spTree):
     def walk(parent):
         for el in list(parent):
             tag = el.tag.split("}")[1]
+            if tag == "AlternateContent":        # a shape with maths: Choice/Fallback hold the same shape id
+                cnv = next(el.iter(f"{P}cNvPr"), None)
+                out.append((el, parent, cnv.get("id") if cnv is not None else None))
+                continue
             if tag in ("sp", "pic", "grpSp", "graphicFrame", "cxnSp", "contentPart"):
                 cnv = None
                 for c in el.iter(f"{P}cNvPr"):
@@ -129,6 +134,68 @@ def freeze_slidenum(root, number):
                     r.append(copy.deepcopy(rpr))
                 t = ET.SubElement(r, f"{A}t"); t.text = str(number)
                 parent.insert(list(parent).index(fld), r); parent.remove(fld)
+
+
+def drop_fallback_bullets(root):
+    """A text box with maths is stored twice; the converter draws the Fallback, a picture of the whole
+    text plus one blank paragraph. That paragraph inherits the bullet of the placeholder, which would be
+    drawn on top of the first letters of the picture: switch it off."""
+    for fb in root.iter(f"{MC}Fallback"):
+        for sp in fb.iter(f"{P}sp"):
+            if sp.find(f"{P}spPr/{A}blipFill") is None:
+                continue
+            for par in sp.iter(f"{A}p"):
+                ppr = par.find(f"{A}pPr")
+                if ppr is None:
+                    ppr = ET.Element(f"{A}pPr"); par.insert(0, ppr)
+                for ch in list(ppr):
+                    ppr.remove(ch)
+                ET.SubElement(ppr, f"{A}buNone")
+
+
+def tidy_text(root):
+    """Two more converter differences: a two-digit slide number must not wrap in its narrow box, and an
+    empty paragraph shows no bullet in PowerPoint."""
+    for sp in root.iter(f"{P}sp"):
+        ph = sp.find(f"{P}nvSpPr/{P}nvPr/{P}ph")
+        body = sp.find(f"{P}txBody/{A}bodyPr")
+        if ph is not None and ph.get("type") == "sldNum" and body is not None:
+            body.set("wrap", "none")
+            off, ext = sp.find(f"{P}spPr/{A}xfrm/{A}off"), sp.find(f"{P}spPr/{A}xfrm/{A}ext")
+            if ext is not None and int(ext.get("cx")) < 600000:      # right-aligned: grow the box to the left
+                off.set("x", str(int(off.get("x")) - 600000 + int(ext.get("cx")))); ext.set("cx", "600000")
+        for par in sp.iter(f"{A}p"):
+            if "".join(t.text or "" for t in par.iter(f"{A}t")).strip() or par.find(f"{A}fld") is not None:
+                continue
+            if any(ch.tag.split("}")[1] not in ("pPr", "r", "br", "endParaRPr") for ch in par):
+                continue                                  # maths and the like
+            ppr = par.find(f"{A}pPr")
+            if ppr is None:
+                ppr = ET.Element(f"{A}pPr"); par.insert(0, ppr)
+            for ch in list(ppr):
+                if ch.tag.split("}")[1].startswith("bu"):
+                    ppr.remove(ch)
+            at = sum(ch.tag.split("}")[1] in ("lnSpc", "spcBef", "spcAft") for ch in ppr)
+            ppr.insert(at, ET.Element(f"{A}buNone"))
+
+
+def warn_swapped_pics(zin, names):
+    """PowerPoint sometimes saves a picture with the wrong target: image24.png (an icon) becomes image240.png, the
+    stand-in drawing of an equation. The file itself is wrong then, so only a person can pick the right picture."""
+    slides, eq = {}, set()
+    for nm in names:
+        m = re.match(r"ppt/slides/slide(\d+)\.xml$", nm)
+        rn = f"ppt/slides/_rels/slide{m[1]}.xml.rels" if m else None
+        if not m or rn not in names:
+            continue
+        rel = {r.get("Id"): r.get("Target", "").split("/")[-1] for r in ET.fromstring(zin.read(rn))}
+        root = ET.fromstring(zin.read(nm)); emb = f"{{{NS['r']}}}embed"
+        inside = {e for fb in root.iter(f"{MC}Fallback") for e in fb.iter()}
+        eq |= {rel.get(e.get(emb)) for e in inside if e.tag == f"{A}blip"}
+        slides[int(m[1])] = [rel.get(b.get(emb)) for p in root.iter(f"{P}pic") if p not in inside for b in p.iter(f"{A}blip")]
+    for n, pics in sorted(slides.items()):
+        for t in sorted({t for t in pics if t and t in eq}):
+            print(f"WARNING slide{n}.xml: {pics.count(t)} picture(s) show {t}, the drawing of an equation: compare with the slide in PowerPoint")
 
 
 def state_xml(slide_root, state, shape_enter, shape_exit, para_enter):
@@ -176,6 +243,7 @@ def main():
 
     zin = zipfile.ZipFile(a.src)
     names = zin.namelist()
+    warn_swapped_pics(zin, names)
     pres = ET.fromstring(zin.read("ppt/presentation.xml"))
     prels = ET.fromstring(zin.read("ppt/_rels/presentation.xml.rels"))
     ctypes = ET.fromstring(zin.read("[Content_Types].xml"))
@@ -205,7 +273,7 @@ def main():
         for state in range(K):                       # intermediate states first
             max_id += 1; max_rid += 1
             cname = f"ppt/slides/{base}_s{state}.xml"
-            st_root = state_xml(root, state, se, sx, pe); freeze_slidenum(st_root, i)
+            st_root = state_xml(root, state, se, sx, pe); freeze_slidenum(st_root, i); drop_fallback_bullets(st_root); tidy_text(st_root)
             out_files[cname] = _xml(st_root)
             if rels_xml:
                 rr = ET.fromstring(rels_xml)
@@ -216,12 +284,9 @@ def main():
             ET.SubElement(prels, f"{{{NS['rel']}}}Relationship", {"Id": f"rId{max_rid}", "Type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide", "Target": f"slides/{base}_s{state}.xml"})
             ET.SubElement(ctypes, f"{{{NS['ct']}}}Override", {"PartName": f"/{cname}", "ContentType": "application/vnd.openxmlformats-officedocument.presentationml.slide+xml"})
             new_sld.append((str(max_id), f"rId{max_rid}"))
-        # final state = original slide, timing stripped
-        final = copy.deepcopy(root)
-        t = final.find(f"{P}timing")
-        if t is not None:
-            final.remove(t)
-        freeze_slidenum(final, i)
+        # final state = after the last click: everything entered, everything with an exit effect gone
+        final = state_xml(root, K, se, sx, pe)
+        freeze_slidenum(final, i); drop_fallback_bullets(final); tidy_text(final)
         out_files[sname] = _xml(final)
         new_sld.append((sid, rid))
         steps_map.append({"n": len(steps_map) + 1, "orig": i, "steps": K})

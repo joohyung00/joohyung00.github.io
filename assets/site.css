@@ -155,5 +155,8 @@ footer{color:var(--muted);font-size:13px;padding:28px 0 40px;display:flex;justif
 .poster{padding:28px 0 4px} .poster img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff} .poster .mono{margin-top:8px;text-transform:none;letter-spacing:0}
 .backlink{padding:24px 0 8px}
 @media(max-width:720px){.decklist .deck{grid-template-columns:96px 1fr;gap:12px} .talks .talk{grid-template-columns:1fr;gap:10px} .talk .thumb{max-width:320px} .viewer .hint{display:none} .viewer .rail button{flex-basis:88px} .talkhead h1{font-size:23px} .name.sm{font-size:36px}}
+/* phone: the arrows sit in the bar under the slide, not on top of its text; the whole menu fits */
+@media(max-width:720px){.viewer .bar{min-height:34px} .viewer .arrow{top:auto;bottom:-44px;transform:none;width:34px;height:34px;opacity:1;box-shadow:none} .viewer .prev{left:auto;right:44px} .viewer .next{right:0}}
+@media(max-width:480px){.nav .in{gap:10px;font-size:13px} .nav nav{gap:11px;-webkit-mask-image:none} .nav .brand{font-size:13.5px}}
 
 @media print{.nav,.themeToggle,.carousel .arrow,.carousel .dots,.viewer .arrow,.viewer .bar{display:none} body{background:#fff;color:#000} .lab{position:static}}
