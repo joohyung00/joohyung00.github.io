@@ -57,8 +57,7 @@
   where: POSTECH
   date: "2024.12.11"
   paper: {authors: "Chen et al.", venue: "EMNLP 2022", url: "https://arxiv.org/abs/2210.02928"}
-  extra: {title: "ACORN", authors: "Patel et al.", venue: "SIGMOD 2024", url: "https://arxiv.org/abs/2403.04871"}
-  summary: "Multimodal RAG with one universal encoder and decoder: the two challenges (handling mixed modalities, training them), in-batch pretraining, two-stage fine-tuning, and the error analysis. Opens with a six-slide recap of ACORN, predicate-agnostic hybrid vector search."
+  summary: "Multimodal RAG with one universal encoder and decoder: the two challenges (handling mixed modalities, training them), in-batch pretraining, two-stage fine-tuning, and the error analysis."
 - key: grag-2024-11
   title: "GRAG: Graph Retrieval-Augmented Generation"
   kind: Paper reading
@@ -74,8 +73,7 @@
   where: POSTECH
   date: "2024.10.07"
   paper: {authors: "Borgeaud et al.", venue: "ICML 2022", url: "https://arxiv.org/abs/2112.04426"}
-  extra: {title: "DiskANN", authors: "Subramanya et al.", venue: "NeurIPS 2019", url: "https://papers.nips.cc/paper/2019/hash/09853c7fb1d3f8ee67a61b6bf4a7f8e6-Abstract.html"}
-  summary: "Token-level RAG built up on one diagram: why per-token retrieval is slow, then chunked retrieval, chunked cross-attention, and frozen BERT embedders, each introduced as the fix to a specific problem. Opens with a seven-slide recap of DiskANN."
+  summary: "Token-level RAG built up on one diagram: why per-token retrieval is slow, then chunked retrieval, chunked cross-attention, and frozen BERT embedders, each introduced as the fix to a specific problem."
 - key: gram-2024-09
   title: "GRAM: Generative Retrieval Augmented Matching of Data Schemas in the Context of Data Security"
   kind: Paper reading
